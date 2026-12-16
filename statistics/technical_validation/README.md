@@ -2,7 +2,7 @@
 
 ## Manual review and event curation
 
-We recorded **11,978 candidate events** during road tests. Limited staff time for manual review led us to remove **4,000 events** before offline processing or review. We did not use a predefined rule to choose which events to remove.
+We recorded **11,978 candidate events** during road tests. Limited staff time for manual review led us to remove **4,000 events** before offline processing or review.
 
 Reviewers examined the remaining **7,978 events**. They excluded 2,805 events with upstream signal defects that could not be reliably corrected and retained **5,173 events**. The 303 repaired records are included in the retained set.
 
