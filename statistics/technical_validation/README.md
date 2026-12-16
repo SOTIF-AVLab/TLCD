@@ -12,9 +12,9 @@ In the first round of quality control, reviewers classified each of the remainin
 | Nanjing | 8,487 | 2,500 | 5,987 | 2,221 | 3,766 | 203 |
 | **Total** | **11,978** | **4,000** | **7,978** | **2,805** | **5,173** | **303** |
 
-The earlier table combined both stages in a single count of **6,805** events absent from the release (4,000 + 2,805). The [updated CSV](candidate_release_repair_counts.csv) separates these stages. The retention rate of **64.8%** uses all 7,978 reviewed events as its denominator. See the [combined totals](candidate_count_qa.json).
+The [city totals](candidate_release_repair_counts.csv) and [combined counts](candidate_count_qa.json) give a retention rate of **64.8%** (5,173 of 7,978 reviewed events).
 
-**Future releases.** We plan to process and review the 4,000 events removed before processing and include those that meet the quality criteria in future versions of TLCD. These events are outside the current release.
+**Future releases.** We plan to review the 4,000 events removed before processing and add those that meet the quality criteria.
 
 ## Independent review and reassessment of potential repairs
 
@@ -27,15 +27,29 @@ We sampled **800 events (10.03%)** from the 7,978 reviewed events in proportion 
 
 Of the 87 disagreements about data quality, 79 concerned whether a repair was feasible and eight resulted from reviewer error. All nine disagreements about compliance arose from interpretation errors. The two reviewers jointly checked each of these nine events and agreed on the final label.
 
-All 79 cases involving repair feasibility were among the **673 events** initially marked as potentially repairable. These disagreements prompted a separate cross-review of all 673 events, including those already sampled. Reviewers confirmed that 303 could be repaired and retained them after correction. The other 370 were among the 2,805 exclusions because the reviewers could not agree that these events could be reliably repaired.
+A second reviewer reassessed all **673 records** initially flagged for repair, including the 79 disputed cases. The reviewers agreed that 303 could be reliably repaired. The other 370 were among the 2,805 exclusions.
 
-These figures come from manual review summaries. Individual paired assessments are unavailable, so the validation script cannot reconstruct reviewer agreement.
+The agreement counts come from manual review summaries. Individual paired ratings are unavailable.
+
+## Repairs to retained records
+
+Reviewers corrected upstream signals in **303 records**. The corrections changed the final compliance label in **123**. In the remaining **180**, the label stayed the same. Each record appears in one row of the table.
+
+| Records | Upstream signals | Affected variables in `EvidenceChain.csv` | `Result.Compliance_label` in `record.json` |
+| ---: | --- | --- | --- |
+| 63 | Corrected | Unchanged | Unchanged |
+| 117 | Corrected | Updated | Unchanged |
+| 123 | Corrected | Updated | Changed |
+
+The 63 signal-only corrections did not affect any evidence-chain variable. The most common error was assigning the wrong speed limit after misidentifying the ego vehicle’s lane. Other errors included applying a 40 km/h limit for an upcoming ramp to the main carriageway, misclassifying lane markings and missing signs advising drivers to slow down in work zones or on ascents and descents.
+
+For an example of how a correction propagates, see the [lane and speed-limit correction script](../../code/event_processing/patches/S15_correct_maxspdlim_mapinfo.py) and the [script that updates the evidence chain and regenerates event summaries](../../code/event_processing/patches/S16_correct_maxspdlim_evidence_json.py). The counts above come from the manual review totals.
 
 ## How to check the counts
 
-The [validation script](../../code/validation/stat_technical_validation.py) sums [source rows](source_row_counts.csv) and [released records](../01_city_category.csv) by city. The numbers reviewed, excluded after review and repaired come from the manuscript's Technical Validation section. For each city, the number removed before processing is the difference between the initial and reviewed counts. The script checks that the reviewed count equals the sum of retained and excluded events and that the released inventory agrees with the reported totals.
+The [validation script](../../code/validation/stat_technical_validation.py) sums [source rows](source_row_counts.csv) and [released records](../01_city_category.csv) by city. It checks the release inventory against the reported city totals and verifies that retained and excluded counts sum to the number reviewed. Subtracting reviewed from recorded events gives the number removed before processing.
 
-The repository contains no review ledger that identifies individual candidates or gives candidate and exclusion counts by category. [Category-level repair estimates](repair_estimates_by_category.csv) come from multiplying released counts by historical repair percentages supplied by the authors and rounding each result to the nearest event, with halves rounded up. These estimates are separate from the reported city totals.
+The [category-level repair estimates](repair_estimates_by_category.csv) use historical repair percentages multiplied by released counts and rounded to the nearest event (halves up). These estimates are separate from the observed repair totals. The repository contains no individual review ledger or category-level exclusion counts.
 
 To regenerate the city table, summary and repair estimates, run this command from the repository root.
 
@@ -55,8 +69,8 @@ python3 code/validation/stat_technical_validation.py --others-root /path/to/othe
 
 ## Video validation
 
-The `samples-v1.1` check covers **16 events and all 112 sample videos**, not the complete dataset. See [`samples/validation_summary.json`](../../samples/validation_summary.json) and the per-video [`samples/video_validation.csv`](../../samples/video_validation.csv).
+The [validation summary](../../samples/validation_summary.json) and [per-video results](../../samples/video_validation.csv) cover the 16 events and 112 videos in `samples-v1.1`.
 
-All 112 videos were completely decoded and checked as H.264/AVC at 30 Hz, with dimensions matching their camera parameter entries and decoded-frame counts matching `floor(30T + 0.5)`. The maximum absolute video/event duration difference was 0.0166667 s. These checks were also reproduced using [`audit_final_videos.py`](../../code/video_processing/audit_final_videos.py) on the public sample contents. They do not establish absence of missed redactions, annotation correctness, or original frame-level sensor synchronization.
+All 112 H.264/AVC videos decoded at 30 Hz. Each video matched its camera dimensions and the expected frame count `floor(30T + 0.5)`, where `T` is the event duration in seconds. The largest absolute duration difference was 0.0166667 s. The [video checker](../../code/video_processing/audit_final_videos.py) tests decoding, dimensions and timing. Redaction, label accuracy and sensor synchronisation require separate checks.
 
 To run these checks on a dataset directory, see the checker's [usage and environment](../../code/video_processing/README.md#current-h264-release-checker).

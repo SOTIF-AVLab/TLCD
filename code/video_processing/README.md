@@ -12,13 +12,11 @@ The refreshed `samples-v1.1` videos are masked, fixed-30-Hz H.264/AVC MP4 files.
 4. `audit_fixed_fps_dataset.py` independently verifies codec, frame rate, decoded frame count, duration, and preservation of source videos.
 5. `promote_fixed_fps_dataset.py` promotes an audited staging directory while retaining the original H.265 videos for rollback.
 
-Legacy category-specific extraction scripts and intermediate logs are intentionally excluded.
-
 ## Masking and release-layout stage
 
 The recorded processing order is: source extraction → fixed-30-Hz event-window conversion → masking/H.264 output in `video/video_masked/` → promotion into the released `video/` directory. Original videos and intermediate assets were retained in a separate backup, not included in the public ZIPs. Masking does not establish frame-level synchronization with the 100-Hz structured signals.
 
-`dataset_masked_restructure.py` is the original layout-maintenance utility, published unchanged. It checks the seven source/masked file pairs and their MP4 movie-header durations, backs up the pre-promotion assets, promotes already-masked videos and verifies the reduced layout. **It does not detect or mask faces/plates and does not encode H.264.** The detector/encoder that produced `video_masked/` has not yet been located in the supplied processing source tree and is not included here; this remains an explicit gap in end-to-end reproducibility.
+`dataset_masked_restructure.py` checks the seven pairs of source and masked videos and their MP4 durations, backs up the original files, installs the masked videos and verifies the release layout. The licence-plate detector and H.264 encoder are outside this package.
 
 The maintenance utility's `audit` and `verify` commands are read-only for dataset contents. `backup` writes a backup; `promote` and `relocate` change the source layout and can remove backed-up intermediate copies. Use them only on the historical pre-promotion layout after checking the audit and backup. The `relocate` command is a recovery path requiring matching saved backup-selection metadata, not the normal starting command. Public sample users do not need any of these maintenance commands.
 

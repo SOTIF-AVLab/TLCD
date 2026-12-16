@@ -21,6 +21,6 @@ export TLCD_DATA_ROOT=/path/to/Nanjing
 python s7_record_json/S7_run_all.py
 ```
 
-S1–S4 are intentionally excluded. The paper treats acquisition output as already organized by event; publishing those earlier local conversion and monitoring-development utilities would not represent the released data-construction boundary.
+The input to S5 is a set of event windows recorded by the acquisition platform.
 
-Scripts S8 and later are isolated in [`patches/`](patches/) because they are historical repairs and normalization passes rather than the primary release pipeline.
+The [historical correction scripts](patches/) include an example of updating the speed limit for the ego lane (S15) and propagating the change to the evidence chain and event summary (S16). See the [repair counts by field](../../statistics/technical_validation/README.md#repairs-to-retained-records).

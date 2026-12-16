@@ -416,7 +416,7 @@
 
 **文件：** `*_record.json`（示例：`lane_change_event_1_record.json`）  
 **性质：** 下游输出（事件级可读化摘要 / 审计记录）  
-**内容：** 基于同一事件对应的 `EvidenceChain.csv` 生成的可读化摘要文件，面向人工复核、审计留痕与结果展示。该文件不承载原始时序数据，也不重复展开全部证据链字段，而是对单个事件的关键信息进行结构化摘要，包括事件时间、适用法规条款、事件锚点、关键事实、合规结论、违规原因及驾驶建议等；其中结论性字段应与 `EvidenceChain.csv` 保持一致。
+**内容：** `record.json` 汇总事件时间、适用条款、事件锚点、关键事实、合规结论、违规原因和驾驶建议。逐帧触发状态和合规判定依据见 `EvidenceChain.csv`。
 
 ### B2.1 统一JSON结构
 各类事件的 `record.json` 统一采用如下顶层结构：
@@ -473,12 +473,26 @@
 | Result.Scenario_description_VLM | 场景描述 | 结合对应视频与结构化证据生成并经修订的英文场景描述，涵盖当前法规类别关注的道路、车道、车辆、距离、速度、标线或换道过程等事实 |
 
 ### B2.3 约定
-- `record.json` 是 `EvidenceChain.csv` 的可读化摘要，法规判定以 `EvidenceChain.csv` 中的触发和合规字段为准；
-- `record.json` 的键、枚举值及自然语言文本统一使用英文，不使用中文内容；
-- `Scenario_description_VLM` 和 `Driving_suggestion_VLM` 为辅助文本注释，不直接决定 `Compliance_label`；最终发布记录不再包含旧字段 `Scenario_description` 和 `Driving_suggestion`；
-- `EventAnchor` 在所有事件类型中均由 `Anchor_type` 和 `anchor_time` 构成；`anchor_time` 可为字符串或字符串列表，用于描述事件抽取或状态变化的核心时刻；
-- `Evidence` 字段允许不同事件类型保留不同的关键事实摘要，但不应重复存放完整逐帧时序数据；
-- `camera_set_id` 为字符串；一个事件使用一个参数套编号，通过视频标签选择该套内的具体相机。
+- `Result.Compliance_label` 记录人工复核后的事件级合规结论。可结合 `EvidenceChain.csv` 中的触发和合规字段核对判定过程。
+- `record.json` 中的键、枚举值和自然语言文本均使用英文。
+- `Scenario_description_VLM` 和 `Driving_suggestion_VLM` 为辅助文本注释，不直接决定 `Compliance_label`。
+- `EventAnchor` 包含 `Anchor_type` 和 `anchor_time`。`anchor_time` 为字符串或字符串列表，记录事件抽取或状态变化的关键时刻。
+- `Evidence` 汇总与事件类别相关的关键事实。
+- `camera_set_id` 为字符串，标识该事件使用的相机参数集。视频标签用于在参数集中选择对应的相机。
+
+### B2.4 人工复核中的数据修复
+
+在 303 个修复后保留的事件中，123 个事件的合规标签发生变化，180 个保持不变。下表按实际修改的字段分组，每个事件只计一次。
+
+| 事件数 | 上游信号 | `EvidenceChain.csv` 中的相关变量 | `record.json` 中的 `Result.Compliance_label` |
+| ---: | --- | --- | --- |
+| 63 | 修正 | 不变 | 不变 |
+| 117 | 修正 | 更新 | 不变 |
+| 123 | 修正 | 更新 | 修改 |
+
+第一组的 63 个事件仅需修正上游信号，因为这些信号不涉及证据链中的变量。
+
+最常见的问题是自车所在车道识别错误，导致适用的车道限速有误。其他问题包括将前方匝道的 40 km/h 限速误用于当前主路、车道线类型识别错误，以及漏识别施工区域或上下坡路段的减速提示标志。
 
 
 # Part C：事件视频数据

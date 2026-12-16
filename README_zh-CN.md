@@ -92,7 +92,7 @@ Dataset/
 
 ## 人工复核与数据核验
 
-道路测试共记录 **11,978 条候选事件**。受人力限制，我们在离线处理和人工复核前移除了 4,000 条事件。其余 **7,978 条事件**进入人工复核，复核后排除 2,805 条，保留 **5,173 条**，占复核总数的 64.8%。保留事件中有 303 条经过修复。详见[分城市统计表](statistics/technical_validation/candidate_release_repair_counts.csv)和[统计口径说明](statistics/technical_validation/README.md)。
+道路测试共记录 **11,978 条候选事件**。受人力限制，我们在离线处理和人工复核前移除了 4,000 条事件。其余 **7,978 条事件**进入人工复核，复核后排除 2,805 条，保留 **5,173 条**，占复核总数的 64.8%。在[修复后保留的 303 条记录](statistics/technical_validation/README.md#repairs-to-retained-records)中，123 条修改了合规标签，180 条合规标签不变。详见[分城市统计表](statistics/technical_validation/candidate_release_repair_counts.csv)和[统计口径说明](statistics/technical_validation/README.md)。
 
 **后续扩充计划**。我们计划重新整理并逐条复核此前移除的 4,000 条事件，将符合数据质量要求的事件补入后续版本。
 

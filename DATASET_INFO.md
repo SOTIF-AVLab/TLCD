@@ -6,7 +6,7 @@
 
 TLCD 1.0 is organized around traffic-law-related driving events rather than complete trips. Each released event is a synchronized temporal window containing camera streams, structured vehicle/environment signals, a machine-readable evidence chain, and a reviewed event-level result.
 
-The complete Chinese field dictionary is provided in [`DatasetInfo.md`](DatasetInfo.md). It follows the author-supplied dataset dictionary, with approved corrections to minimum-speed CSV column names and collection/source-segment wording aligned with the current manuscript. These documentation corrections do not change the event data. Camera parameters are provided unchanged from the dataset root in [`camera_parameters.json`](camera_parameters.json), with an English usage guide in [`CAMERA_PARAMETERS.md`](CAMERA_PARAMETERS.md).
+See the [Chinese field dictionary](DatasetInfo.md) for field definitions and the [camera guide](CAMERA_PARAMETERS.md) for instructions on using [camera_parameters.json](camera_parameters.json).
 
 ## Collection boundary
 
@@ -74,9 +74,9 @@ The top-level `DrivingMode` field in `*_record.json` stores one value per event,
 - `Compliance`: the reviewed event is compliant with the applicable provision(s).
 - `Violation`: the reviewed event violates the applicable provision(s).
 
-Frame-level states in the evidence chain preserve temporal transitions such as compliance-to-violation or violation-to-compliance. These process states should not be collapsed into additional event labels without an explicit analytical reason.
+Read `Result.Compliance_label` once per event. Use `EvidenceChain.csv` to examine changes in compliance over time.
 
-`Result.Scenario_description_VLM` and `Result.Driving_suggestion_VLM` contain the final English auxiliary scene description and driving suggestion, including subsequent review and revision. They were used to improve interpretability and assist quality review, but they did not determine the final compliance label. Current records do not retain the old `Scenario_description` and `Driving_suggestion` fields.
+`Result.Scenario_description_VLM` and `Result.Driving_suggestion_VLM` are auxiliary annotations. Reviewers determined the final label from the event evidence.
 
 ## Time alignment
 
@@ -86,7 +86,7 @@ This establishes event-window and playback-duration alignment, not independently
 
 ## Field dictionary notes
 
-`DatasetInfo.md` documents variable units, missing-value codes, object and lane fields, category-specific evidence, JSON summaries and camera geometry. Minimum-speed column names have been corrected to match the released CSV headers and the underscore convention used by the other categories (for example, `trigger_IMR_78_2`). Regulation identifiers such as `IMR_78.2` remain distinct from CSV column names. The dictionary's monitor definitions also include reserved provisions not present in the released records' `Article.ID` values; these should not be counted as additional observed provisions.
+The [field dictionary](DatasetInfo.md) lists units, missing-value codes and evidence fields. The CSV column `trigger_IMR_78_2` corresponds to provision `IMR_78.2`. Use the `Article.ID` values in released records to count observed provisions. The dictionary also documents reserved provisions.
 
 ## Event-window construction
 
@@ -102,9 +102,9 @@ The eight categories use different temporal semantics. Continuous-state constrai
 
 ## Review counts and file inventory
 
-Of 11,978 recorded candidates, 4,000 were removed before processing because staff time for manual review was limited. Reviewers examined the remaining 7,978 events, excluded 2,805 and retained 5,173. The 303 repaired events are included in the retained set. See the [city-level counts and review procedure](statistics/technical_validation/README.md).
+Of 11,978 recorded candidates, 4,000 were removed before processing because staff time for manual review was limited. Reviewers examined the remaining 7,978 events, excluded 2,805 and retained 5,173. Of the [303 repaired records](statistics/technical_validation/README.md#repairs-to-retained-records), 123 had a change in `Result.Compliance_label`. See the [city-level counts and review procedure](statistics/technical_validation/README.md).
 
-A separate [file inventory](statistics/qa_summary.json) found 5,174 directories, one of which lacked a record JSON. The 5,173 readable event records are the basis for the [composition tables](statistics/). Directory counts describe the file layout and cannot be used to reconstruct the candidate count.
+The [file inventory](statistics/qa_summary.json) lists 5,174 directories, one without a record JSON. The [composition tables](statistics/) use the 5,173 readable event records.
 
 ## Samples and access
 

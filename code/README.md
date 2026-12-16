@@ -9,8 +9,8 @@ This directory contains the custom code used after event-triggered acquisition t
 | [`vlm_review/`](vlm_review/) | Generate auxiliary scene descriptions and driving suggestions and flag questionable cases for manual review. |
 | [`validation/`](validation/) | Reproduce dataset statistics and run structural, temporal, and video-integrity checks. |
 
-The repository intentionally starts at S5. S1–S4 are not distributed because the acquisition platform stored synchronized data as event-level records at collection time; the public processing chain begins with construction of the released event files.
+Processing starts at S5 with the event windows recorded by the acquisition platform.
 
-Local paths are removed from the primary pipeline; set roots with the documented command-line arguments or environment variables. The MATLAB S5–S6 scripts use `TLCD_DATA_ROOT`; the VLM programs read the API credential from `QWEN_API_KEY` or an explicitly supplied external key file. Historical patch scripts retain some project-specific defaults for provenance and must be reviewed before use.
+Set `TLCD_DATA_ROOT` for the MATLAB S5–S6 scripts. The VLM programs read the API credential from `QWEN_API_KEY` or an external key file.
 
-The historical patch scripts are provided for provenance. They are not required for a clean run of the S5–S7 pipeline on newly acquired events.
+The [historical patches](event_processing/patches/) document earlier corrections. New events use S5–S7. Check project-specific paths before running any patch.
