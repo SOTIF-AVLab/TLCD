@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check the manuscript's city-level curation counts against the release inventory.
+"""Check TLCD event counts from initial recording through review to release.
 
-The optional --others-root audit counts selected source rows separately.
-It does not determine the number of candidates reviewed or excluded.
+Use the checked-in source row counts by default. With --others-root, rescan
+the original processing files to regenerate that input before validation.
 """
 
 from __future__ import annotations
@@ -21,10 +21,11 @@ from typing import NamedTuple
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INVENTORY = REPOSITORY_ROOT / "statistics" / "01_city_category.csv"
 DEFAULT_OUTPUT_DIR = REPOSITORY_ROOT / "statistics" / "technical_validation"
+DEFAULT_SOURCE_COUNTS = DEFAULT_OUTPUT_DIR / "source_row_counts.csv"
 
 
 class CityReview(NamedTuple):
-    candidates: int
+    reviewed: int
     retained: int
     excluded: int
     repaired: int
@@ -33,8 +34,20 @@ class CityReview(NamedTuple):
 # TLCD 1.0, Technical Validation, "Manual review and event curation".
 # These are reported city totals. There is no per-candidate ledger here.
 MANUSCRIPT_COUNTS = {
-    "Changchun": CityReview(candidates=1991, retained=1407, excluded=584, repaired=100),
-    "Nanjing": CityReview(candidates=5987, retained=3766, excluded=2221, repaired=203),
+    "Changchun": CityReview(reviewed=1991, retained=1407, excluded=584, repaired=100),
+    "Nanjing": CityReview(reviewed=5987, retained=3766, excluded=2221, repaired=203),
+}
+
+# Reference values for TLCD 1.0. Validate the source and release inventories
+# against these counts instead of writing the reference values to the CSV.
+EXPECTED_INITIAL = {"Changchun": 3491, "Nanjing": 8487}
+EXPECTED_TOTALS = {
+    "initially_recorded_events": 11978,
+    "removed_before_processing": 4000,
+    "reviewed_events": 7978,
+    "excluded_after_review": 2805,
+    "released_events": 5173,
+    "repaired_events": 303,
 }
 
 CATEGORY_ORDER = [
@@ -212,37 +225,75 @@ def parse_args():
     return parser.parse_args()
 
 
-def summarize_curation(released_counts: dict[tuple[str, str], int]):
+def initial_counts_by_city(source_rows: list[dict]) -> dict[str, int]:
+    counts = Counter()
+    seen = set()
+    for row in source_rows:
+        city, category, source = row["city"], row["category"], row["zEvent_source"]
+        key = (city, category, source)
+        if source not in SELECTED_EVENT_SOURCES.get(city, {}).get(category, ()):
+            raise ValueError(f"Unexpected event source: {key}")
+        if key in seen:
+            raise ValueError(f"Duplicate event source: {key}")
+        seen.add(key)
+        count = int(row["source_rows"])
+        if count < 0:
+            raise ValueError(f"Negative source count for {key}")
+        counts[city] += count
+    if dict(counts) != EXPECTED_INITIAL:
+        raise ValueError(f"Initial city counts differ from TLCD 1.0: {dict(counts)}")
+    return dict(counts)
+
+
+def summarize_curation(initial_counts: dict[str, int], released_counts: dict[tuple[str, str], int]):
     rows = []
     for city, review in MANUSCRIPT_COUNTS.items():
+        initial = initial_counts[city]
+        removed = initial - review.reviewed
+        if removed < 0 or review.reviewed <= 0:
+            raise ValueError(f"{city}: invalid number of events entering manual review")
         released = sum(released_counts[city, category] for category in CATEGORY_ORDER)
         if released != review.retained:
             raise ValueError(
                 f"{city}: inventory contains {released} events, "
                 f"but the manuscript reports {review.retained} retained events"
             )
-        if review.excluded < 0 or review.candidates != released + review.excluded:
-            raise ValueError(f"{city}: candidates must equal released plus excluded")
+        if review.excluded < 0 or review.reviewed != released + review.excluded:
+            raise ValueError(f"{city}: reviewed must equal released plus excluded after review")
         if not 0 <= review.repaired <= released:
             raise ValueError(f"{city}: repaired records must be a subset of released events")
         rows.append({
             "city": city,
-            "candidate_events": review.candidates,
+            "initially_recorded_events": initial,
+            "removed_before_processing": removed,
+            "reviewed_events": review.reviewed,
+            "excluded_after_review": review.excluded,
             "released_events": released,
-            "excluded_events": review.excluded,
-            "retention_percent": f"{100 * released / review.candidates:.2f}",
             "repaired_events": review.repaired,
+            "retention_percent_of_reviewed": f"{100 * released / review.reviewed:.2f}",
         })
 
     result = {
         "counting_grain": "city",
-        "source": "TLCD 1.0, Technical Validation, Manual review and event curation",
-        "released_events_check": "Inventory totals match the reported retained count in each city.",
+        "initial_source": "source_row_counts.csv, summed by city",
+        "review_source": "TLCD 1.0, Technical Validation, Manual review and event curation",
+        "release_source": "01_city_category.csv, summed by city and checked against the manuscript",
+        "preprocessing_removals": (
+            "Limited staff availability led to removals before any processing or manual review. "
+            "For each city, the removal count is the initial count minus the reviewed count."
+        ),
+        "non_release_scope": "Removals before processing plus exclusions after review.",
         "repair_scope": "Repaired events are included in released events.",
+        "retention_formula": "100 * released_events / reviewed_events",
     }
-    for key in ("candidate_events", "released_events", "excluded_events", "repaired_events"):
+    for key, expected in EXPECTED_TOTALS.items():
         result[key] = sum(row[key] for row in rows)
-    result["retention_percent"] = round(100 * result["released_events"] / result["candidate_events"], 1)
+        if result[key] != expected:
+            raise ValueError(f"{key}: expected {expected} events, found {result[key]}")
+    result["not_released_events"] = result["removed_before_processing"] + result["excluded_after_review"]
+    if result["not_released_events"] + result["released_events"] != result["initially_recorded_events"]:
+        raise ValueError("Released and unreleased counts must sum to the initial count")
+    result["retention_percent_of_reviewed"] = round(100 * result["released_events"] / result["reviewed_events"], 1)
     return rows, result
 
 
@@ -314,10 +365,13 @@ def audit_source_rows(others_root: Path):
 def main() -> None:
     args = parse_args()
     released_counts = load_released_counts(args.inventory)
-    rows, result = summarize_curation(released_counts)
-    estimates = estimate_repairs(released_counts)
     if args.others_root is not None:
         source_rows, source_qa = audit_source_rows(args.others_root)
+    else:
+        with DEFAULT_SOURCE_COUNTS.open("r", encoding="utf-8-sig", newline="") as handle:
+            source_rows = list(csv.DictReader(handle))
+    rows, result = summarize_curation(initial_counts_by_city(source_rows), released_counts)
+    estimates = estimate_repairs(released_counts)
 
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)

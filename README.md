@@ -92,7 +92,9 @@ The bars on the left show [contextual labels](statistics/scene_diversity/special
 
 ## Review and validation
 
-Of **7,978 candidate events** reviewed, **2,805 were excluded** and **5,173 were retained** (64.8%). The 303 repaired events are included in the retained count. The [city-level review table](statistics/technical_validation/candidate_release_repair_counts.csv) and [counting notes](statistics/technical_validation/README.md) explain these totals and distinguish them from source-file row counts.
+We recorded **11,978 candidate events**. Because staff time for manual review was limited, we removed 4,000 events before offline processing and review, without using a predefined selection rule. We reviewed the remaining **7,978 events**, excluded 2,805 and retained **5,173** (64.8% of those reviewed). The retained set includes 303 repaired records. See the [city-level counts](statistics/technical_validation/candidate_release_repair_counts.csv) and [counting notes](statistics/technical_validation/README.md).
+
+**Future releases.** We plan to process and review the 4,000 events removed at the outset and add those that meet the dataset's quality criteria in future releases.
 
 All 5,173 retained records have a driving mode, compliance label and applicable provision information. All 112 videos in the 16 sample archives passed full decoding. The [sample video checks](samples/validation_summary.json) cover those archives only.
 

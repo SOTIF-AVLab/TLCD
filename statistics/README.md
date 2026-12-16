@@ -1,6 +1,6 @@
 # Statistics and quality-control summaries
 
-The [ScienceDB dataset](https://doi.org/10.57760/sciencedb.017qa) contains **5,173 retained events**. The [review summary](technical_validation/candidate_release_repair_counts.csv) reports 7,978 candidates, 2,805 exclusions and 303 repairs within the retained set. The [counting notes](technical_validation/README.md) distinguish the manuscript totals from counts of processing-file rows.
+We recorded 11,978 candidate events and removed 4,000 before processing. Reviewers examined 7,978 events, excluded 2,805 and retained **5,173** for the [ScienceDB dataset](https://doi.org/10.57760/sciencedb.017qa). The [city-level summary](technical_validation/candidate_release_repair_counts.csv) and [counting notes](technical_validation/README.md) distinguish the two stages and identify the 303 repairs within the retained set.
 
 A separate [inventory check](qa_summary.json) counted 5,174 directories, including one without a record JSON. The following tables use the 5,173 event records.
 

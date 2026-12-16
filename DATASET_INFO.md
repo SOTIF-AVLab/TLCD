@@ -102,7 +102,7 @@ The eight categories use different temporal semantics. Continuous-state constrai
 
 ## Review counts and file inventory
 
-Reviewers retained 5,173 of the 7,978 candidate events and excluded 2,805. The 303 repaired events are included in the 5,173. See [manual review and event curation](statistics/technical_validation/README.md).
+Of 11,978 recorded candidates, 4,000 were removed before processing because staff time for manual review was limited. Reviewers examined the remaining 7,978 events, excluded 2,805 and retained 5,173. The 303 repaired events are included in the retained set. See the [city-level counts and review procedure](statistics/technical_validation/README.md).
 
 A separate [file inventory](statistics/qa_summary.json) found 5,174 directories, one of which lacked a record JSON. The 5,173 readable event records are the basis for the [composition tables](statistics/). Directory counts describe the file layout and cannot be used to reconstruct the candidate count.
 

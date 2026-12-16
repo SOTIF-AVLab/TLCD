@@ -92,7 +92,9 @@ Dataset/
 
 ## 人工复核与数据核验
 
-人工复核共涉及 **7,978 条候选事件**，其中**排除 2,805 条**，**保留 5,173 条**，保留率为 64.8%。经修复的 303 条事件已计入保留数。详见[分城市复核统计](statistics/technical_validation/candidate_release_repair_counts.csv)和[统计口径说明](statistics/technical_validation/README.md)。源文件记录行数另行统计。
+道路测试共记录 **11,978 条候选事件**。受人力限制，我们在离线处理和人工复核前移除了 4,000 条事件，移除时未采用预先设定的筛选规则。其余 **7,978 条事件**进入人工复核，复核后排除 2,805 条，保留 **5,173 条**，占复核总数的 64.8%。保留事件中有 303 条经过修复。详见[分城市统计表](statistics/technical_validation/candidate_release_repair_counts.csv)和[统计口径说明](statistics/technical_validation/README.md)。
+
+**后续扩充计划**。我们计划重新整理并逐条复核此前移除的 4,000 条事件，将符合数据质量要求的事件补入后续版本。
 
 全部 5,173 条保留事件均包含驾驶模式、合规标签和适用条款信息。16 个示例中的 112 路视频均通过完整解码检查。[示例视频核验结果](samples/validation_summary.json)仅覆盖这些示例。
 

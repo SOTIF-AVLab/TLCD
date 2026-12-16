@@ -1,3 +1,3 @@
-﻿city,candidate_events,released_events,excluded_events,retention_percent,repaired_events
-Changchun,1991,1407,584,70.67,100
-Nanjing,5987,3766,2221,62.90,203
+﻿city,initially_recorded_events,removed_before_processing,reviewed_events,excluded_after_review,released_events,repaired_events,retention_percent_of_reviewed
+Changchun,3491,1500,1991,584,1407,100,70.67
+Nanjing,8487,2500,5987,2221,3766,203,62.90

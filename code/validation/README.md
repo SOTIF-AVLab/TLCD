@@ -2,7 +2,7 @@
 
 - `stat_dataset_events.py`: reproduce city, category, provision, driving-mode, and compliance counts.
 - `stat_scene_diversity.py`: assign preliminary scene labels. The [final tables](../../statistics/scene_diversity/) include manual decisions.
-- `stat_technical_validation.py`: check [manuscript review totals](../../statistics/technical_validation/README.md) against the city inventory. An optional source scan counts processing rows separately.
+- `stat_technical_validation.py` checks [all stages of event curation](../../statistics/technical_validation/README.md) using the initial counts, reported review totals and release inventory for each city. The optional `--others-root` argument regenerates the initial counts from the original processing files.
 - `validate_dataset_integrity.py`: validate the event directory structure, required files, JSON fields, and temporal consistency.
 - `validate_video_integrity.py`: inspect MP4 metadata and decoding integrity.
 

@@ -1,11 +1,18 @@
 {
   "counting_grain": "city",
-  "source": "TLCD 1.0, Technical Validation, Manual review and event curation",
-  "released_events_check": "Inventory totals match the reported retained count in each city.",
+  "initial_source": "source_row_counts.csv, summed by city",
+  "review_source": "TLCD 1.0, Technical Validation, Manual review and event curation",
+  "release_source": "01_city_category.csv, summed by city and checked against the manuscript",
+  "preprocessing_removals": "Limited staff availability led to removals before any processing or manual review. For each city, the removal count is the initial count minus the reviewed count.",
+  "non_release_scope": "Removals before processing plus exclusions after review.",
   "repair_scope": "Repaired events are included in released events.",
-  "candidate_events": 7978,
+  "retention_formula": "100 * released_events / reviewed_events",
+  "initially_recorded_events": 11978,
+  "removed_before_processing": 4000,
+  "reviewed_events": 7978,
+  "excluded_after_review": 2805,
   "released_events": 5173,
-  "excluded_events": 2805,
   "repaired_events": 303,
-  "retention_percent": 64.8
+  "not_released_events": 6805,
+  "retention_percent_of_reviewed": 64.8
 }

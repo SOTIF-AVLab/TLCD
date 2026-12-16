@@ -2,17 +2,23 @@
 
 ## Manual review and event curation
 
-Reviewers examined **7,978 candidate events** and retained **5,173 (64.8%)** for release.
-They excluded **2,805**. Of the retained records, **303** underwent repair.
+We recorded **11,978 candidate events** during road tests. Limited staff time for manual review led us to remove **4,000 events** before offline processing or review. We did not use a predefined rule to choose which events to remove.
 
-| City | Candidates | Retained | Excluded | Repaired among retained |
-| --- | ---: | ---: | ---: | ---: |
-| Changchun | 1,991 | 1,407 | 584 | 100 |
-| Nanjing | 5,987 | 3,766 | 2,221 | 203 |
+Reviewers examined the remaining **7,978 events**. They excluded 2,805 events with upstream signal defects that could not be reliably corrected and retained **5,173 events**. The 303 repaired records are included in the retained set.
 
-[`candidate_release_repair_counts.csv`](candidate_release_repair_counts.csv) reports the city totals from “Manual review and event curation” in the manuscript’s Technical Validation section. Each candidate was either retained or excluded. Count repaired records only once, within the retained group.
+| City | Initially recorded | Removed before processing | Reviewed | Excluded after review | Retained | Repaired among retained |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Changchun | 3,491 | 1,500 | 1,991 | 584 | 1,407 | 100 |
+| Nanjing | 8,487 | 2,500 | 5,987 | 2,221 | 3,766 | 203 |
+| **Total** | **11,978** | **4,000** | **7,978** | **2,805** | **5,173** | **303** |
 
-The [validation script](../../code/validation/stat_technical_validation.py) records the reported city totals in `MANUSCRIPT_COUNTS`. It sums the eight categories in [the release inventory](../01_city_category.csv) for each city and checks those sums against the reported retained counts. It also checks that the two outcomes sum to the candidate count and that repaired counts fall within the retained counts. [The summary](candidate_count_qa.json) gives the combined totals.
+The earlier table combined both stages in a single count of **6,805** events absent from the release (4,000 + 2,805). The [updated CSV](candidate_release_repair_counts.csv) separates these stages. The retention rate of **64.8%** uses all 7,978 reviewed events as its denominator. See the [combined totals](candidate_count_qa.json).
+
+**Future releases.** We plan to process and review the 4,000 events removed before processing and include those that meet the quality criteria in future versions of TLCD. These events are outside the current release.
+
+## How to check the counts
+
+The [validation script](../../code/validation/stat_technical_validation.py) sums [source rows](source_row_counts.csv) and [released records](../01_city_category.csv) by city. The numbers reviewed, excluded after review and repaired come from the manuscript's Technical Validation section. For each city, the number removed before processing is the difference between the initial and reviewed counts. The script checks that the reviewed count equals the sum of retained and excluded events and that the released inventory agrees with the reported totals.
 
 The repository contains no review ledger that identifies individual candidates or gives candidate and exclusion counts by category. [Category-level repair estimates](repair_estimates_by_category.csv) come from multiplying released counts by historical repair percentages supplied by the authors and rounding each result to the nearest event, with halves rounded up. These estimates are separate from the reported city totals.
 
@@ -24,9 +30,7 @@ python3 code/validation/stat_technical_validation.py
 
 ## Selected source rows
 
-An earlier version of the table labeled **11,978** rows in selected processing files as candidates and calculated **6,805** exclusions by subtracting the release count. Those files do not establish which events entered manual review. The available records cannot explain the difference of 4,000 between the source row count and the reported candidate count.
-
-[Source row counts](source_row_counts.csv) and [scan details](source_row_qa.json) preserve this separate audit. It counts rows with a nonempty `event_num` in files matching `<city>/<date>/<selected_source>/<segment>/*_events.csv`. It skips files directly under a source directory and does not deduplicate rows across sources. Only sources with matching files appear in the CSV.
+[Source row counts](source_row_counts.csv) and [scan details](source_row_qa.json) document the initial count. The scan counts rows with a nonempty `event_num` in files matching `<city>/<date>/<selected_source>/<segment>/*_events.csv`. It skips files directly under a source directory and does not deduplicate rows across sources. Only sources with matching files appear in the CSV.
 
 The following optional command repeats the scan using the original processing directories, which are outside this repository. Omit `--others-root` to leave both source audit files unchanged.
 
