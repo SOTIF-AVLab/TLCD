@@ -10,17 +10,17 @@
   ],
   "json_parse_or_read_errors": [],
   "raw_driving_mode_counts": {
-    "Manual Driving": 2175,
-    "Autonomous Driving": 2998
+    "Manual Driving": 2146,
+    "Autonomous Driving": 3027
   },
   "raw_event_compliance_counts": {
-    "Violation": 1718,
-    "Compliance": 3455
+    "Violation": 1716,
+    "Compliance": 3457
   },
   "raw_article_status_counts": {
-    "Compliance": 3656,
-    "Compliance→Violation": 830,
-    "Violation": 432,
+    "Compliance": 3658,
+    "Compliance→Violation": 829,
+    "Violation": 431,
     "Violation→Compliance": 497,
     "Violation→Compliance→Violation": 1,
     "Compliance→Violation→Compliance": 3,

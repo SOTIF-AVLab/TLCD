@@ -1,97 +1,119 @@
 # TLCD 1.0
 
-**TLCD 1.0：面向自动驾驶交通法规合规性研究的事件级真实道路数据集**
+**面向自动驾驶交通法规合规性研究的真实道路驾驶事件数据集**
 
-[English](README.md) · [数据说明](DATASET_INFO.md) · [完整字段字典](DatasetInfo.md) · [相机参数](CAMERA_PARAMETERS.md) · [处理代码](code/) · [样本数据](samples/) · [论文材料](manuscript/) · [统计结果](statistics/)
+[English](README.md) · [数据说明](DATASET_INFO.md) · [中文字段字典](DatasetInfo.md) · [相机参数](CAMERA_PARAMETERS.md) · [代码](code/) · [统计结果](statistics/) · [论文材料](manuscript/)
 
-TLCD 1.0 面向交通法规合规性、自动驾驶安全、驾驶行为监测与安全导向数据挖掘研究。数据使用一汽红旗 EH7 研发车平台，在南京和长春的高速公路及城市快速路真实交通环境中采集，并采用事件触发方式保存与法规相关的关键时间窗口。
+**[前往 ScienceDB 获取全量数据 · 10.57760/sciencedb.017qa](https://doi.org/10.57760/sciencedb.017qa)** &nbsp; | &nbsp; **[在 GitHub 下载 16 个代表性示例](samples/README.md#download)**
 
-## 数据集亮点
+一项交通法规何时适用？哪些证据支持车辆行为的合规判定？TLCD 1.0 将经人工复核的驾驶事件与适用条款、逐帧触发状态、变量取值和阈值关联起来。研究者可以结合七路视频以及自车、周围车辆和道路信息，在同一时间窗口内复核判定过程。
 
-- 共 **5,173 条事件级记录**，来源于 **2,034.94 km、29.41 h** 的真实道路测试。
-- 覆盖南京、长春两座城市。
-- 包含最高限速、最低限速、跟车距离、横向距离、变道、连续变道、道路标线合规和超车等 **8 类事件**。
-- 覆盖 **17 条适用法规条款**及其机器可执行监测逻辑。
-- 每条事件包含覆盖 6 个观察方向的 7 路 30 Hz H.264/AVC MP4 视频，以及 100 Hz 自车、融合目标、地图、证据链和事件摘要数据。
-- 提供七套相机内参、畸变系数及外参，每条事件通过 `camera_set_id` 引用适用参数套。
-- 同时包含自动驾驶与人工驾驶数据。
-- 最终事件级合规标签经过人工复核；VLM 生成的场景描述和驾驶建议仅作为辅助文本，不参与最终标签确定。
+数据集包含 **5,173 条事件**，覆盖 **8 类事件、17 项法规条款**。其中南京 3,766 条，长春 1,407 条。
 
-## 数据概览
+## 如何使用
 
-以下概览与构成表采用当前论文的统计口径，不代表对后续注释修订后的全部事件文件重新计数。
+- **查看一条事件**。下载[长春换道示例](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_05_LaneChange.zip)，在 `*_record.json` 中查看驾驶模式 `DrivingMode` 和最终合规结论 `Result.Compliance_label`。在 `*_EvidenceChain.csv` 中定位规则触发时刻，再按 `event_time` 对齐四个 CSV 文件，查看当时的车辆运动状态和道路条件。
+- **对比不同事件**。南京和长春的 8 类事件各选取 1 条，共 16 条。每个压缩包均包含七路视频、结构化数据、相机参数和文档。[示例说明](samples/README.md)提供文件清单、校验值和核验结果。
+- **获取全量数据**。通过 [ScienceDB DOI](https://doi.org/10.57760/sciencedb.017qa) 访问完整数据集和版本信息。克隆本仓库可获取文档、处理代码和汇总统计，示例压缩包另存于 GitHub Releases。
 
-| 维度 | 数量 |
-| --- | ---: |
-| 事件记录 | 5,173 |
-| 南京 / 长春 | 3,766 / 1,407 |
-| 自动驾驶 / 人工驾驶 | 2,998 / 2,175 |
-| 合规 / 违规事件 | 3,455 / 1,718 |
-| 事件类别 | 8 |
-| 适用法规条款 | 17 |
-| 道路测试里程 | 2,034.94 km |
-| 道路测试时长 | 29.41 h |
+## 道路测试与事件记录
 
-按论文口径，人工驾驶为 827.34 km / 13.07 h，自动驾驶为 1,207.60 km / 16.34 h。以上是来源道路测试的规模，不是公开事件窗口时长之和。分城市明细见 [`DATASET_INFO.md`](DATASET_INFO.md#collection-boundary)。
+一汽红旗 EH7 研发车搭载 7 个摄像头、3 个激光雷达、5 个毫米波雷达、卫星与惯性组合导航系统及车载计算单元。数据集提供融合目标的运动状态和车辆接口输出的道路、车道信息。发布文件不含原始激光雷达、毫米波雷达、卫星与惯性导航测量数据及连续全程视频。
 
-## 数据采集与记录
+![图 1 红旗 EH7 研发车及传感器布置](manuscript/figures/fig1.png)
 
-采集平台集成 7 个摄像头、3 个激光雷达、5 个毫米波雷达、GNSS/INS、高精地图和车载计算单元。外置树莓派以 100 Hz 运行交通法规合规性监测算法，并通过事件触发信号控制工控机回取触发前缓存、继续采集触发后数据，形成类别相关的精确事件窗口。
+**图 3　道路测试的空间覆盖范围**。南京（左）与长春（右）的测试路线覆盖高速公路和城市快速路，红点表示绘图采用的局部坐标原点。[道路测试](DATASET_INFO.md#collection-boundary)在南京和长春分别行驶 1,350.14 km 和 684.80 km，共计 **2,034.94 km、29.41 h**。这些数字统计的是完整道路测试行程，每条事件仅截取规则触发前后的一段时间。
 
-公开数据包含由原始相机流生成的 7 路事件视频，以及自车、目标、地图、证据链和事件摘要等结构化数据；不包含连续原始相机记录、原始激光雷达、原始毫米波雷达和原始 GNSS/INS 测量。
+![图 3 南京和长春测试路线的空间分布](manuscript/figures/fig3.png)
 
-根目录 [`camera_parameters.json`](camera_parameters.json) 保存参数完整数值，[`CAMERA_PARAMETERS.md`](CAMERA_PARAMETERS.md) 说明视频标签、坐标系、单位与读取方式。完整中文字段字典 [`DatasetInfo.md`](DatasetInfo.md) 与数据集根目录文件保持一致，其 C2 节也包含相机参数说明。前视 30° 按已矫正图像约定使用；前视 120° 的内参以全幅等比例缩放、无额外裁剪或重投影为条件，使用时应保留这一适用限制。
+*图 3 底图仅用于路线展示。底图来源为 [Sentinel-2 cloudless](https://s2maps.eu) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)。*
+
+**图 4　从规则触发到人工复核**。树莓派以 100 Hz 运行交通法规合规性监测程序。规则触发后，工控机从滚动缓存中回取触发前的数据，并根据事件类别保留触发后相应时段的数据。复核人员结合结构化信号、证据链和视频确认最终标签。视觉语言模型（VLM）生成的场景描述和驾驶建议仅作辅助说明。
+
+![图 4 在线监测、事件记录、离线处理和人工复核流程](manuscript/figures/fig4.png)
+
+## 一条事件包含哪些文件
+
+**表 5　数据集目录结构与文件内容**。全量数据按采集城市、事件类别、源数据片段和单个事件逐级组织。源数据片段的目录名包含来源标识和片段起止时间。8 个类别目录从 `01_MaxSpdlim` 到 `08_Overtake`。
+
+```text
+Dataset/
+├── DatasetInfo.md
+├── camera_parameters.json
+└── <Changchun_valid 或 Nanjing_valid>/
+    └── <事件类别>/
+        └── <源数据片段>/
+            └── event_XX/
+                ├── *_EgoInfo.csv
+                ├── *_ObjInfo.csv
+                ├── *_MapInfo.csv
+                ├── *_EvidenceChain.csv
+                ├── *_record.json
+                └── video/
+                    └── video_*.mp4
+```
+
+| 文件 | 记录方式 | 内容 |
+| --- | --- | --- |
+| [`DatasetInfo.md`](DatasetInfo.md) | 数据集共用 | 各文件的字段定义和法规条款编号 |
+| [`camera_parameters.json`](camera_parameters.json) | 按相机参数组查询 | 相机内参、畸变系数和外参，通过 `camera_set_id` 选择 |
+| `*_EgoInfo.csv` | 100 Hz | 自车位置、航向和速度 |
+| `*_ObjInfo.csv` | 100 Hz | 最多 30 个融合目标的属性和运动状态 |
+| `*_MapInfo.csv` | 100 Hz | 道路、车道、限速及车道线信息 |
+| `*_EvidenceChain.csv` | 100 Hz | 规则触发状态、合规状态、阈值及关键判定变量 |
+| `*_record.json` | 每条事件一份 | 事件元数据、驾驶模式、适用条款、经复核的合规标签和 VLM 辅助文本 |
+| `video/video_*.mp4` | 30 Hz | 覆盖 6 个观察方向的 7 路 H.264/AVC 视频 |
+
+使用视频时，按事件的 `camera_set_id` 和视频标签查找[相机参数](CAMERA_PARAMETERS.md)。四个 CSV 文件共用以秒为单位的相对时间轴 `event_time`。视频和结构化数据的采样频率不同，可按事件内相对时间关联。
 
 ## 事件构成
 
-| 类别 | 总数 | 合规 | 违规 |
+**图 5　5,173 条保留事件的分布**。自动驾驶事件 3,027 条，人工驾驶事件 2,146 条。下表按事件计数，每条事件只计一次。一条事件可能涉及多项法规条款，因此[条款级统计](statistics/01_city_article.csv)共包含 5,470 个事件与条款的对应关系。
+
+![图 5 事件的城市、类别、驾驶模式和合规结果分布](manuscript/figures/fig5.png)
+
+| 事件类别 | 总数 | 合规 | 违规 |
 | --- | ---: | ---: | ---: |
 | 最高限速 | 1,314 | 562 | 752 |
 | 最低限速 | 408 | 295 | 113 |
 | 跟车距离 | 581 | 69 | 512 |
 | 横向距离 | 1,263 | 1,211 | 52 |
-| 变道 | 806 | 703 | 103 |
-| 连续变道 | 97 | 74 | 23 |
-| 道路标线合规 | 652 | 507 | 145 |
+| 换道 | 806 | 703 | 103 |
+| 连续换道 | 97 | 74 | 23 |
+| 道路标线合规 | 652 | 509 | 143 |
 | 超车 | 52 | 34 | 18 |
+| **合计** | **5,173** | **3,457** | **1,716** |
 
-## 仓库内容
+**图 6　事件子类型与情景标签**。内环表示 8 类事件各占全量数据的比例，外环展示各类别下的 [34 种主子类型](statistics/scene_diversity/category_scene_counts.csv)。每条事件只归入一种主子类型，右侧占比以所属类别的事件数为分母。例如，806 条换道事件中，364 条完成向左换道，356 条完成向右换道，86 条压线但未完成换道。
 
-本仓库包含数据说明、论文材料、统计与质量检查结果，以及 [`code/`](code/) 下的自定义处理代码。公开主处理链从 S5 开始：S5 生成三类结构化 CSV，S6 构建证据链，S7 生成 `record.json`；S8 及以后的一次性修补代码统一放在 [`code/event_processing/patches/`](code/event_processing/patches/) 并逐项说明。S1–S4 不上传，因为论文所描述的采集输出已经按事件单元存储。绘图程序不包含在公开代码中。
+左侧柱状图展示各[情景标签](statistics/scene_diversity/special_scene_matrix_counts.csv)的事件数及其占全部 5,173 条事件的比例。同一事件可具有多个情景标签，也可没有情景标签。复核人员先归纳类别，再逐条对照结构化信号、证据链和视频，核对脚本初分结果并确认最终标签。
 
-## 样本与完整数据申请
+![图 6 事件类别、主子类型和可重叠情景标签的分布](manuscript/figures/fig6.png)
 
-[`samples-v1.1`](https://github.com/SOTIF-AVLab/TLCD/releases/tag/samples-v1.1) 按“南京/长春 × 8 类事件”各提供 1 条完整事件，共 16 条，沿用原示例的事件身份并更新为当前数据集文件。每包包含四个 CSV、最新记录 JSON、七路 30 Hz H.264 视频，以及共享相机参数、字段字典和相机使用说明。样本清单、校验值、核验结果和下载方式见 [`samples/README.md`](samples/README.md)。
+## 人工复核与数据核验
 
-示例下载请使用 `samples-v1.1`。引用时请记录版本标签和校验值。完整数据的申请方式保持不变。
+人工复核共涉及 **7,978 条候选事件**，其中**排除 2,805 条**，**保留 5,173 条**，保留率为 64.8%。经修复的 303 条事件已计入保留数。详见[分城市复核统计](statistics/technical_validation/candidate_release_repair_counts.csv)和[统计口径说明](statistics/technical_validation/README.md)。源文件记录行数另行统计。
 
-申请完整数据集，请联系 [hong_wang@mail.tsinghua.edu.cn](mailto:hong_wang@mail.tsinghua.edu.cn) 或 [zhao_cx25@mails.tsinghua.edu.cn](mailto:zhao_cx25@mails.tsinghua.edu.cn)。
+全部 5,173 条保留事件均包含驾驶模式、合规标签和适用条款信息。16 个示例中的 112 路视频均通过完整解码检查。[示例视频核验结果](samples/validation_summary.json)仅覆盖这些示例。
 
-- 邮件标题：**[Apply for TLCD] name_country(region)_organization**
-- 正文请说明院系或机构、研究方向、具体用途以及申请的数据范围。
-- 项目组将对申请逐项审核；是否批准及传输条件取决于相关隐私、授权和数据发布审查。
+## 代码和文档
 
-完整视频数据不进入普通 Git 历史，以保持仓库可克隆和维护。
+[处理代码](code/)从事件级观测数据开始。S5 生成自车、目标和地图文件，S6 构建证据链，S7 生成事件记录。[历史修正程序](code/event_processing/patches/)单独列出。运行环境、视频处理、VLM 辅助复核及代码覆盖范围见[代码说明](CODE_AVAILABILITY.md)。
 
-## 代码可用性
+```bash
+git clone https://github.com/SOTIF-AVLab/TLCD.git
+cd TLCD
+python3 code/validation/stat_technical_validation.py
+```
 
-[`code/`](code/) 包含 S5–S7 事件处理、S8+ 历史修补、最终 30 Hz 视频生成、隐去 API key 的千问辅助场景审查，以及数据完整性和技术验证代码。详细范围和运行环境见 [`CODE_AVAILABILITY.md`](CODE_AVAILABILITY.md)。
+以上命令根据[保留事件统计](statistics/01_city_category.csv)核对论文中的分城市数量并重新生成复核汇总表，无需下载视频。
 
-## 数据质量
+## 引用与许可
 
-- 共发现 5,174 个候选事件目录，其中 5,173 个包含可用的 JSON 事件记录。
-- 纳入数据集的 JSON 均可正常解析。
-- 所有纳入事件均具有可识别的驾驶方式、事件级合规标签、适用法规 ID 和法规状态。
-- 1 个缺少有效 `record.json` 的候选事件目录未纳入统计。
+Wang, H. & Zhao, C. (2026). *A traffic-law compliance dataset for autonomous vehicles based on legal driving-behaviour monitoring*. Science Data Bank (ScienceDB). [https://doi.org/10.57760/sciencedb.017qa](https://doi.org/10.57760/sciencedb.017qa)
 
-视频核验覆盖 16 个公开示例的全部 112 路视频，完整解码均通过，与事件窗口的最大时长差为 0.0166667 s。核验结果仅适用于这些公开示例，不代表全量数据集，详见[视频核验说明](statistics/technical_validation/README.md)。
-
-## 引用与许可证
-
-TLCD 论文、数据 DOI、正式 BibTeX 和数据/代码许可证仍在确认中。在正式许可证发布前，请勿将“未声明许可证”理解为允许自由再分发；如需提前使用或转发数据，请联系项目维护者。独立运行 VLM 审查代码时，还需遵守相应 API 服务条款。
+数据集采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。使用时请核对 ScienceDB 中的相应版本。数据许可不涵盖仓库软件或第三方底图。使用示例时，请记录发布标签和压缩包校验值。
 
 ## 团队
 
-- 清华大学车辆与运载学院
-- 清华大学智能汽车设计与安全研究院
-- 预期功能安全（SOTIF）研究团队
+TLCD 由清华大学车辆与运载学院、清华大学智能汽车设计与安全研究院的预期功能安全（SOTIF）研究团队构建。感谢参与车辆集成、道路测试、法规形式化、数据处理和人工复核的所有成员。

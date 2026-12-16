@@ -80,10 +80,8 @@ The industrial computer ran the vehicle-system visualization and data-acquisitio
 % 连续道路测试数据采集于南京和长春的高速公路及城市快速路实际交通环境。用于数据集构建的长春和南京道路测试记录分别覆盖 2024 年 8 月 27 日至 10 月 22 日和 2024 年 9 月 10 日至 10 月 23 日。测试主体路线为预先选定，个别测试过程中也会临时调整路线。人工驾驶数据既包括独立的人工驾驶测试，也包括驾驶员接管后的路段；两种驾驶模式按测试计划切换。
 Continuous road-test data were collected under real-world traffic conditions on highways and urban expressways in Nanjing and Changchun, China. The road-test records retained for dataset construction span 27 August to 22 October 2024 in Changchun and 10 September to 23 October 2024 in Nanjing. Most routes were selected in advance, with temporary route adjustments made during individual tests. The manual-driving data comprise both dedicated manual-driving tests and road sections following driver takeover; transitions between manual and automated driving followed the test plan.
 
-% 表 1 汇总了用于构建 TLCD 1.0 的全部连续道路测试的里程和时长。这些统计数据表征的是事件触发时间段所源自的道路测试规模，而非公开事件窗口的时长之和。按当前统计，道路测试总里程为 2034.94 km，总时长为 35.18 h，其中人工驾驶和自动驾驶里程分别为 1132.80 km 和 902.14 km。图 3 在卫星影像上显示了有效行驶轨迹在两座城市的空间覆盖，红点表示轨迹可视化使用的局部坐标原点。
-Table~\ref{tab:driving-mileage} summarizes the mileage and duration of all continuous road tests used to construct TLCD 1.0. These statistics characterize the road tests from which event-triggered intervals were retained, rather than the summed duration of the released event windows. Based on the current statistics, the road tests covered 2,034.94~km and 35.18~h, comprising 1,132.80~km in manual driving mode and 902.14~km in automated driving mode. Figure~\ref{fig:collection-routes} shows the spatial coverage of the valid driving trajectories in the two cities over satellite imagery. The red point marks the local coordinate origin used for trajectory visualization.
-
-% TODO：表 1 中的里程和时长为当前临时统计值，待重新统计后更新正文及表格。
+% 道路测试共计 2,034.94 km、29.41 h。图 3 的红点表示局部坐标原点。
+Table~\ref{tab:driving-mileage} summarises the road tests from which event windows were extracted. The total distance was 2,034.94~km over 29.41~h, including 827.34~km of manual driving and 1,207.60~km of automated driving. Figure~\ref{fig:collection-routes} shows the routes in each city. Red points mark the local coordinate origins.
 
 \begin{table}[htbp]
 \centering
@@ -94,10 +92,10 @@ Table~\ref{tab:driving-mileage} summarizes the mileage and duration of all conti
 \cmidrule(lr){2-4}\cmidrule(l){5-7}
 & Human-driving & Autonomous-driving & Total & Human-driving & Autonomous-driving & Total \\
 \midrule
-Nanjing & 1081.79 & 268.35 & 1350.14 & 9.26 & 16.21 & 25.47 \\
-Changchun & 51.01 & 633.79 & 684.80 & 1.73 & 7.98 & 9.70 \\
+Nanjing & 776.33 & 573.81 & 1350.14 & 11.34 & 8.36 & 19.70 \\
+Changchun & 51.01 & 633.79 & 684.80 & 1.73 & 7.98 & 9.71 \\
 \midrule
-Total & 1132.80 & 902.14 & 2034.94 & 10.99 & 24.19 & 35.18 \\
+Total & 827.34 & 1207.60 & 2034.94 & 13.07 & 16.34 & 29.41 \\
 \botrule
 \end{tabular}
 \end{table}
@@ -181,21 +179,19 @@ Offline processing first converted the stored vehicle-side data streams into sta
 % 对每个事件类别，EvidenceChain.csv从上述三类结构化输入及在线监测过程中保存的类别相关变量中构建，其中包括判定阈值、触发状态和合规结果等关键证据。随后基于证据链生成record.json，以可读形式汇总事件元数据、适用法规、时间锚点、关键证据和合规判定。record.json不重复保存逐帧时序数据，因此法规判定仍可追溯至EvidenceChain.csv；对应视频也与同一事件窗口关联，用于后续复核和场景理解。
 For each event category, \texttt{EvidenceChain.csv} was constructed from the three structured inputs and category-specific variables retained from online monitoring, including decision thresholds, trigger states and compliance results. A corresponding \texttt{record.json} file was then generated to summarize the event metadata, applicable regulation, temporal anchor, key evidence and compliance decision in a readable form. Because \texttt{record.json} does not duplicate the frame-level time series, each rule judgement remains traceable to \texttt{EvidenceChain.csv}. The associated videos were indexed to the same event window for subsequent review and scene interpretation.
 
-% 所有候选事件均使用结构化事件文件、证据链和对应视频进行人工复核。可修复的数据问题在复核过程中予以修正，包括必要时修改Compliance_label；存在明显且无法可靠修复的上游数据问题的事件则被丢弃。仅结果可信的事件被纳入公开数据集。为进一步增强事件记录的可解释性并辅助质量检查，Qwen3.6-Plus被应用于全部八类事件。该模型结合EvidenceChain.csv中的结构化证据理解对应视频，生成场景描述和驾驶建议，并分别写入公开record.json中的Scenario_description_VLM和Driving_suggestion_VLM字段。在此过程中，模型还审视证据链与视频内容的一致性，将其认为证据链可能存在错误的事件标记为存疑事件，交由人工进行二次复核。模型生成的内容和判断不直接决定Compliance_label，最终结果仍由人工复核确定。
-All candidate events underwent manual review using the structured event files, evidence chains and corresponding videos. Correctable data problems were repaired during review, including changes to \texttt{Compliance\_label} where necessary, whereas events with evident upstream-data defects that could not be reliably repaired were discarded. Only events whose results were considered reliable were included in the public dataset. To further improve the interpretability of the event records and support quality control, Qwen3.6-Plus was applied across all eight event categories. The model used the structured evidence in \texttt{EvidenceChain.csv} to interpret the corresponding videos and generate a scene description and driving suggestion, which were stored in the \texttt{Scenario\_description\_VLM} and \texttt{Driving\_suggestion\_VLM} fields of the public \texttt{record.json}, respectively. During this process, the model also examined the consistency between the evidence chain and the video content and flagged events for which it identified potential errors in the evidence chain as questionable cases for a second round of manual review. The model-generated content and assessments did not directly determine \texttt{Compliance\_label}; the final results remained subject to manual verification.
+% 所有候选事件均使用结构化事件文件、证据链和对应视频进行人工复核。复核中修正可修复的数据问题，包括必要时修改Compliance_label；存在无法可靠修复的明显上游数据缺陷的事件则被丢弃，仅发布结果可信的事件。为增强事件记录的可解释性并辅助质量控制，Qwen3.6-Plus被应用于全部八类事件。模型结合EvidenceChain.csv中的结构化证据和对应视频，生成场景描述和驾驶建议。两项输出分别写入公开record.json中的Scenario_description_VLM和Driving_suggestion_VLM字段，并在图4中统称为VLM fields。模型还将视频理解与证据链进行一致性比较，当发现潜在不一致时生成质量控制标记（QC flag）。带有QC flag的事件被转交人工进行第二轮复核。QC flag和VLM fields均不直接决定Compliance_label，最终标签仍由人工复核确定。
+All candidate events underwent manual review using the structured event files, evidence chains and corresponding videos. Correctable data problems were repaired during review, including revisions to \texttt{Compliance\_label} where necessary. Events with evident upstream-data defects that could not be repaired reliably were discarded, and only events with trustworthy results were released. Qwen3.6-Plus was then applied across all eight event categories to improve record interpretability and support quality control. Using the structured evidence in \texttt{EvidenceChain.csv} and the corresponding videos, the model generated a scene description and a driving suggestion. These outputs were stored in the \texttt{Scenario\_description\_VLM} and \texttt{Driving\_suggestion\_VLM} fields of the public \texttt{record.json}, collectively denoted as the VLM fields in Fig.~\ref{fig:framework}. The model also compared its video interpretation with the evidence chain and generated a quality-control (QC) flag when it detected a potential inconsistency. Events carrying this QC flag were routed to a second round of manual review. Neither the QC flag nor the VLM fields directly determined \texttt{Compliance\_label}; the final label remained subject to manual verification.
 
 \section{Data Records}\label{sec:data-records}
 
-% TODO：待数据仓库、DOI、版本和许可证确定后填写。
-% 本节将简要说明数据库入口、城市/事件目录结构，以及 EgoInfo.csv、ObjInfo.csv、MapInfo.csv、EvidenceChain.csv、record.json 和 7 路视频的用途。详细法规映射与字段字典放在数据仓库的 DatasetInfo.md 中。
-[Repository record, persistent identifier, version and concise file description to be added.]
+TLCD 1.0 is organised by city, event category, source segment and event. Each event contains four CSV files on a shared 100-Hz time axis (\texttt{event\_time}), a \texttt{*\_record.json} file and seven 30-Hz videos. The CSV files describe ego motion, fused objects, map information and the evidence chain. The JSON file records the driving mode (\texttt{DrivingMode}), applicable provisions and the reviewed compliance label (\texttt{Result.Compliance\_label}).
 
 \section{Data Overview}\label{sec:data-overview}
 
 % TODO：本节按 Scientific Data 要求最终压缩为图 5、图 6 和一段中性的描述性文字。下列内容为现有工作稿。
 
-% TLCD 1.0 共包含 5,173 个事件级记录，覆盖南京和长春两座城市、8 类交通法规事件以及 17 条适用法规（图 5）。南京和长春分别贡献 3,766 个（72.8\%）和 1,407 个（27.2\%）事件；自动驾驶和人工驾驶事件分别为 2,998 个（58.0\%）和 2,175 个（42.0\%）。全部数据中，3,455 个事件（66.8\%）标记为合规，1,718 个（33.2\%）标记为违规。
-TLCD 1.0 contains 5,173 event-level records spanning eight traffic-law event categories and 17 applicable legal provisions across Nanjing and Changchun (Fig.~\ref{fig:event-statistics}). Nanjing and Changchun contributed 3,766 (72.8\%) and 1,407 (27.2\%) events, respectively. Automated and manual driving accounted for 2,998 (58.0\%) and 2,175 (42.0\%) events, respectively. Across the dataset, 3,455 events (66.8\%) were labelled compliant and 1,718 (33.2\%) were labelled as violations.
+% TLCD 1.0 共包含 5,173 个事件级记录，覆盖南京和长春两座城市、8 类交通法规事件以及 17 条适用法规（图 5）。南京和长春分别贡献 3,766 个（72.8\%）和 1,407 个（27.2\%）事件；自动驾驶和人工驾驶事件分别为 3,027 个（58.5\%）和 2,146 个（41.5\%）。全部数据中，3,457 个事件（66.8\%）标记为合规，1,716 个（33.2\%）标记为违规。
+TLCD 1.0 contains 5,173 event-level records spanning eight traffic-law event categories and 17 applicable legal provisions across Nanjing and Changchun (Fig.~\ref{fig:event-statistics}). Nanjing and Changchun contributed 3,766 (72.8\%) and 1,407 (27.2\%) events, respectively. Automated and manual driving accounted for 3,027 (58.5\%) and 2,146 (41.5\%) events, respectively. Across the dataset, 3,457 events (66.8\%) were labelled compliant and 1,716 (33.2\%) were labelled as violations.
 
 \begin{figure*}[htbp]
 \centering
@@ -220,12 +216,8 @@ Figure~\ref{fig:scenario-diversity} summarizes two complementary dimensions of s
 
 \section{Technical Validation}\label{sec:technical-validation}
 
-% TODO：待完成并核对质量检查后填写。预计仅保留必要内容：
-% 1. 事件目录、JSON/CSV 可读性和必需字段的完整性；
-% 2. EgoInfo、ObjInfo、MapInfo 与 EvidenceChain 的 event_time 对齐；
-% 3. 抽样视频复核和合规标签一致性；
-% 4. 已知的缺失、异常与排除规则。
-[To be drafted after completion of the technical quality checks.]
+\subsection{Manual review and event curation}
+Reviewers examined 7,978 candidate events, retained 5,173 (64.8\%) and excluded 2,805. Of the retained records, 303 underwent repair. In Changchun, 1,407 of 1,991 candidates were retained, 584 were excluded and 100 retained records were repaired. In Nanjing, 3,766 of 5,987 candidates were retained, 2,221 were excluded and 203 retained records were repaired.
 
 \section{Usage Notes}\label{sec:usage-notes}
 
@@ -234,13 +226,11 @@ Figure~\ref{fig:scenario-diversity} summarizes two complementary dimensions of s
 
 \section{Data Availability}\label{sec:data-availability}
 
-% TODO：填写正式数据仓库、DOI/持久标识符、版本号和数据引用。
-[Repository name, persistent identifier, version and dataset citation to be added.]
+The dataset record is available through Science Data Bank (ScienceDB) at \url{https://doi.org/10.57760/sciencedb.017qa}.
 
 \section{Code Availability}\label{sec:code-availability}
 
-% TODO：说明事件整理、质量检查和统计代码的获取地址、版本和许可证。
-[Code repository, archived release and software licence to be added.]
+Documentation, processing and validation code, and links to 16 representative sample events are available at \url{https://github.com/SOTIF-AVLab/TLCD}.
 
 \section*{Acknowledgements}
 

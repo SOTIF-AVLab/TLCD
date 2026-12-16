@@ -1,5 +1,5 @@
 ﻿category,total_events,autonomous_events,manual_events
-MaxSpdlim,1314,283,1031
+MaxSpdlim,1314,312,1002
 MinSpdlim,408,326,82
 FollowDis,581,478,103
 LateralDis,1263,903,360

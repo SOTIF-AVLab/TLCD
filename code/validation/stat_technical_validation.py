@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Summarize TLCD candidate, released, excluded and repaired event counts.
+"""Check the manuscript's city-level curation counts against the release inventory.
 
-Candidate events are counted from non-empty ``event_num`` records in the
-selected ``zEvent_*/*_events.csv`` files. Released-event counts are read from
-``statistics/01_city_category.csv``. The repair rates are author-supplied
-manual-review summaries and are converted to integer counts by conventional
-rounding to the nearest event.
+The optional --others-root audit counts selected source rows separately.
+It does not determine the number of candidates reviewed or excluded.
 """
 
 from __future__ import annotations
@@ -18,11 +15,27 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
+from typing import NamedTuple
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INVENTORY = REPOSITORY_ROOT / "statistics" / "01_city_category.csv"
 DEFAULT_OUTPUT_DIR = REPOSITORY_ROOT / "statistics" / "technical_validation"
+
+
+class CityReview(NamedTuple):
+    candidates: int
+    retained: int
+    excluded: int
+    repaired: int
+
+
+# TLCD 1.0, Technical Validation, "Manual review and event curation".
+# These are reported city totals. There is no per-candidate ledger here.
+MANUSCRIPT_COUNTS = {
+    "Changchun": CityReview(candidates=1991, retained=1407, excluded=584, repaired=100),
+    "Nanjing": CityReview(candidates=5987, retained=3766, excluded=2221, repaired=203),
+}
 
 CATEGORY_ORDER = [
     "MaxSpdlim",
@@ -66,6 +79,8 @@ SELECTED_EVENT_SOURCES = {
     },
 }
 
+# Historical rates supplied by the authors. Use only for the supplementary
+# category estimates, never as input to the reported city summary.
 REPAIR_RATES_PERCENT = {
     "Nanjing": {
         "MaxSpdlim": Decimal("5.23"),
@@ -130,39 +145,59 @@ def read_event_nums(path: Path) -> tuple[list[str], str]:
     reader = csv.DictReader(lines[header_index + 1 :], fieldnames=header_fields)
     event_nums = []
     for row in reader:
-        value = str(row.get("event_num", "")).strip()
+        value = (row.get("event_num") or "").strip()
         if value:
             event_nums.append(value)
     return event_nums, ""
 
 
 def iter_selected_files(others_root: Path):
+    # Keep the original segment-level selection. Files directly in a source
+    # directory are outside the scope of this historical audit.
     for city, category_sources in SELECTED_EVENT_SOURCES.items():
         city_root = others_root / city
         for date_dir in sorted(path for path in city_root.iterdir() if path.is_dir()):
             for category in CATEGORY_ORDER:
                 for source_name in category_sources[category]:
                     source_dir = date_dir / source_name
-                    if not source_dir.is_dir():
+                    try:
+                        with os.scandir(source_dir) as entries:
+                            segments = sorted(Path(e.path) for e in entries if e.is_dir())
+                    except FileNotFoundError:
                         continue
-                    for segment_dir in sorted(path for path in source_dir.iterdir() if path.is_dir()):
-                        for events_file in sorted(segment_dir.glob("*_events.csv")):
-                            yield city, category, source_name, date_dir.name, events_file
+                    for segment in segments:
+                        for events_file in sorted(segment.glob("*_events.csv")):
+                            yield city, category, source_name, events_file
 
 
 def load_released_counts(path: Path) -> dict[tuple[str, str], int]:
     output = {}
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
-            output[(row["city"], row["category"])] = int(row["total_events"])
+            key = (row["city"], row["category"])
+            if key in output:
+                raise ValueError(f"Duplicate city and category in inventory: {key}")
+            output[key] = int(row["total_events"])
+            if output[key] < 0:
+                raise ValueError(f"Negative release count for {key}")
+    expected = {(city, cat) for city in MANUSCRIPT_COUNTS for cat in CATEGORY_ORDER}
+    if set(output) != expected:
+        raise ValueError(
+            f"Inventory groups differ: missing {sorted(expected - output.keys())}, "
+            f"unexpected {sorted(output.keys() - expected)}"
+        )
     return output
 
 
-def write_csv(path: Path, rows: list[dict], fieldnames: list[str]) -> None:
+def write_csv(path: Path, rows: list[dict]) -> None:
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+def write_json(path: Path, result: dict) -> None:
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def parse_args():
@@ -170,140 +205,130 @@ def parse_args():
     parser.add_argument(
         "--others-root",
         type=Path,
-        default=Path(os.environ.get("TLCD_OTHERS_ROOT", "")),
-        help="Root containing Changchun and Nanjing pre-release zEvent results.",
+        help="Additionally audit selected pre-release zEvent rows under Changchun and Nanjing.",
     )
     parser.add_argument("--inventory", type=Path, default=DEFAULT_INVENTORY)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     return parser.parse_args()
 
 
-def main() -> None:
-    args = parse_args()
-    if not str(args.others_root) or not args.others_root.is_dir():
-        raise SystemExit("Provide --others-root or set TLCD_OTHERS_ROOT.")
+def summarize_curation(released_counts: dict[tuple[str, str], int]):
+    rows = []
+    for city, review in MANUSCRIPT_COUNTS.items():
+        released = sum(released_counts[city, category] for category in CATEGORY_ORDER)
+        if released != review.retained:
+            raise ValueError(
+                f"{city}: inventory contains {released} events, "
+                f"but the manuscript reports {review.retained} retained events"
+            )
+        if review.excluded < 0 or review.candidates != released + review.excluded:
+            raise ValueError(f"{city}: candidates must equal released plus excluded")
+        if not 0 <= review.repaired <= released:
+            raise ValueError(f"{city}: repaired records must be a subset of released events")
+        rows.append({
+            "city": city,
+            "candidate_events": review.candidates,
+            "released_events": released,
+            "excluded_events": review.excluded,
+            "retention_percent": f"{100 * released / review.candidates:.2f}",
+            "repaired_events": review.repaired,
+        })
 
-    candidate_counts = Counter()
-    source_counts = Counter()
-    files_scanned = Counter()
-    empty_files = []
-    read_errors = []
-    duplicate_event_num_files = []
+    result = {
+        "counting_grain": "city",
+        "source": "TLCD 1.0, Technical Validation, Manual review and event curation",
+        "released_events_check": "Inventory totals match the reported retained count in each city.",
+        "repair_scope": "Repaired events are included in released events.",
+    }
+    for key in ("candidate_events", "released_events", "excluded_events", "repaired_events"):
+        result[key] = sum(row[key] for row in rows)
+    result["retention_percent"] = round(100 * result["released_events"] / result["candidate_events"], 1)
+    return rows, result
 
-    selected_files = list(iter_selected_files(args.others_root))
+
+def estimate_repairs(released_counts: dict[tuple[str, str], int]) -> list[dict]:
+    estimates = []
+    for city in MANUSCRIPT_COUNTS:
+        for category in CATEGORY_ORDER:
+            released = released_counts[city, category]
+            rate = REPAIR_RATES_PERCENT[city][category]
+            estimates.append({
+                "city": city,
+                "category": category,
+                "released_events": released,
+                "historical_repair_rate_percent": f"{rate:.2f}",
+                "estimated_repaired_events": round_half_up(Decimal(released) * rate / 100),
+            })
+    return estimates
+
+
+def audit_source_rows(others_root: Path):
+    counts = Counter()
+    files = Counter()
+    empty_files = 0
+    duplicates = []
 
     def load_selected(item):
         return item, read_event_nums(item[-1])
 
-    with ThreadPoolExecutor(max_workers=48) as executor:
-        loaded_files = list(executor.map(load_selected, selected_files))
+    with ThreadPoolExecutor(max_workers=12) as executor:
+        for (city, category, source, path), (nums, error) in executor.map(
+            load_selected, iter_selected_files(others_root)
+        ):
+            if error:
+                raise RuntimeError(f"Failed to read {path.relative_to(others_root)}: {error}")
+            key = (city, category, source)
+            files[key] += 1
+            counts[key] += len(nums)
+            if not nums:
+                empty_files += 1
+            if len(nums) != len(set(nums)):
+                duplicates.append(path.relative_to(others_root).as_posix())
 
-    for (city, category, source, date, path), (event_nums, error) in loaded_files:
-        files_scanned[(city, category)] += 1
-        if error:
-            read_errors.append(
-                {
-                    "city": city,
-                    "category": category,
-                    "source": source,
-                    "date": date,
-                    "file": str(path.relative_to(args.others_root)),
-                    "error": error,
-                }
-            )
-            continue
-        if not event_nums:
-            empty_files.append(str(path.relative_to(args.others_root)))
-        if len(event_nums) != len(set(event_nums)):
-            duplicate_event_num_files.append(str(path.relative_to(args.others_root)))
-        candidate_counts[(city, category)] += len(event_nums)
-        source_counts[(city, category, source)] += len(event_nums)
-
-    if read_errors:
-        examples = "\n".join(
-            f"- {item['file']}: {item['error']}" for item in read_errors[:20]
-        )
-        raise RuntimeError(
-            f"Failed to read {len(read_errors)} events files. Examples:\n{examples}"
-        )
-
-    released_counts = load_released_counts(args.inventory)
-    summary_rows = []
-    for city in ["Changchun", "Nanjing"]:
-        for category in CATEGORY_ORDER:
-            candidate = candidate_counts[(city, category)]
-            released = released_counts[(city, category)]
-            excluded = candidate - released
-            if excluded < 0:
-                raise RuntimeError(
-                    f"Released count exceeds candidates for {city}/{category}: "
-                    f"{released} > {candidate}"
-                )
-            repair_rate = REPAIR_RATES_PERCENT[city][category]
-            repaired = round_half_up(Decimal(released) * repair_rate / Decimal("100"))
-            summary_rows.append(
-                {
-                    "city": city,
-                    "category": category,
-                    "candidate_events": candidate,
-                    "released_events": released,
-                    "excluded_events": excluded,
-                    "retention_percent": f"{Decimal(released) * 100 / Decimal(candidate):.2f}",
-                    "repair_rate_percent": f"{repair_rate:.2f}",
-                    "repaired_events": repaired,
-                    "events_files_scanned": files_scanned[(city, category)],
-                }
-            )
-
-    source_rows = [
+    for city in SELECTED_EVENT_SOURCES:
+        if not any(key[0] == city for key in files):
+            raise ValueError(f"No selected source files found for {city}")
+    rows = [
         {
             "city": city,
             "category": category,
             "zEvent_source": source,
-            "candidate_events": count,
+            "source_rows": count,
+            "events_files_scanned": files[city, category, source],
         }
-        for (city, category, source), count in sorted(source_counts.items())
+        for (city, category, source), count in sorted(counts.items())
     ]
-
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    write_csv(
-        args.output_dir / "candidate_release_repair_counts.csv",
-        summary_rows,
-        [
-            "city",
-            "category",
-            "candidate_events",
-            "released_events",
-            "excluded_events",
-            "retention_percent",
-            "repair_rate_percent",
-            "repaired_events",
-            "events_files_scanned",
-        ],
-    )
-    write_csv(
-        args.output_dir / "candidate_source_counts.csv",
-        source_rows,
-        ["city", "category", "zEvent_source", "candidate_events"],
-    )
-
     result = {
-        "counting_grain": "city/category/zEvent source/source segment/event_num",
-        "candidate_events": sum(row["candidate_events"] for row in summary_rows),
-        "released_events": sum(row["released_events"] for row in summary_rows),
-        "excluded_events": sum(row["excluded_events"] for row in summary_rows),
-        "repaired_events": sum(row["repaired_events"] for row in summary_rows),
-        "events_files_scanned": sum(row["events_files_scanned"] for row in summary_rows),
-        "empty_events_files": len(empty_files),
-        "duplicate_event_num_files": duplicate_event_num_files,
-        "read_errors": read_errors,
+        "counting_grain": "Rows with a non-empty event_num in selected segment-level files",
+        "file_pattern": "<city>/<date>/<selected_source>/<segment>/*_events.csv",
+        "source_rows": sum(counts.values()),
+        "events_files_scanned": sum(files.values()),
+        "empty_events_files": empty_files,
+        "duplicate_event_num_files": duplicates,
+        "read_errors": [],
         "selected_sources": SELECTED_EVENT_SOURCES,
     }
-    (args.output_dir / "candidate_count_qa.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return rows, result
+
+
+def main() -> None:
+    args = parse_args()
+    released_counts = load_released_counts(args.inventory)
+    rows, result = summarize_curation(released_counts)
+    estimates = estimate_repairs(released_counts)
+    if args.others_root is not None:
+        source_rows, source_qa = audit_source_rows(args.others_root)
+
+    out = args.output_dir
+    out.mkdir(parents=True, exist_ok=True)
+    write_csv(out / "candidate_release_repair_counts.csv", rows)
+    write_json(out / "candidate_count_qa.json", result)
+    write_csv(out / "repair_estimates_by_category.csv", estimates)
+    print(json.dumps(result, indent=2))
+    if args.others_root is not None:
+        write_csv(out / "source_row_counts.csv", source_rows)
+        write_json(out / "source_row_qa.json", source_qa)
+        print(f"Selected source rows: {source_qa['source_rows']}")
 
 
 if __name__ == "__main__":

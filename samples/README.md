@@ -1,5 +1,7 @@
 # TLCD sample events
 
+**[Full dataset on ScienceDB · 5,173 events](https://doi.org/10.57760/sciencedb.017qa)** · [Field dictionary](../DatasetInfo.md) · [Camera guide](../CAMERA_PARAMETERS.md)
+
 The [`samples-v1.1`](https://github.com/SOTIF-AVLab/TLCD/releases/tag/samples-v1.1) GitHub release contains one complete event for each city–category combination: two cities × eight categories = 16 sample events. Refreshed on 2026-10-20, it contains the current dataset files for the 16 selected events.
 
 Each ZIP archive preserves the dataset-relative path and contains:
@@ -36,11 +38,22 @@ CSV endpoint coverage is preserved as supplied. For example, the Changchun later
 
 ## Download
 
-Download an individual asset from the release page, or use a URL of the form:
+Each link downloads one complete event from `samples-v1.1`. For all 5,173 events, visit [ScienceDB](https://doi.org/10.57760/sciencedb.017qa).
 
-```text
-https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_01_MaxSpdlim.zip
-```
+每个链接对应一条完整示例。全量数据请访问 [ScienceDB](https://doi.org/10.57760/sciencedb.017qa)。
+
+| Category / 事件类别 | Changchun / 长春 | Nanjing / 南京 |
+| --- | ---: | ---: |
+| Maximum speed limit / 最高限速 | [ZIP · 74.6 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_01_MaxSpdlim.zip) | [ZIP · 71.4 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_01_MaxSpdlim.zip) |
+| Minimum speed limit / 最低限速 | [ZIP · 52.7 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_02_MinSpdlim.zip) | [ZIP · 68.0 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_02_MinSpdlim.zip) |
+| Following distance / 跟车距离 | [ZIP · 110.7 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_03_FollowDis.zip) | [ZIP · 77.1 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_03_FollowDis.zip) |
+| Lateral distance / 横向距离 | [ZIP · 87.1 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_04_LateralDis.zip) | [ZIP · 63.0 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_04_LateralDis.zip) |
+| Lane change / 换道 | [ZIP · 108.0 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_05_LaneChange.zip) | [ZIP · 85.5 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_05_LaneChange.zip) |
+| Continuous lane change / 连续换道 | [ZIP · 145.1 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_06_ContinueLaneChange.zip) | [ZIP · 128.9 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_06_ContinueLaneChange.zip) |
+| Road-marking compliance / 道路标线合规 | [ZIP · 95.3 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_07_RoadMarking.zip) | [ZIP · 59.1 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_07_RoadMarking.zip) |
+| Overtaking / 超车 | [ZIP · 255.4 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Changchun_08_Overtake.zip) | [ZIP · 161.1 MiB](https://github.com/SOTIF-AVLab/TLCD/releases/download/samples-v1.1/TLCD_sample_Nanjing_08_Overtake.zip) |
+
+See the [manifest](manifest.csv) for event IDs and exact sizes. Use [SHA256SUMS](SHA256SUMS) to check the archives.
 
 Verify a download on macOS or Linux with:
 
@@ -52,4 +65,4 @@ Run this in the directory containing all 16 downloaded ZIPs, or select the relev
 
 ## Full dataset
 
-To request the full dataset, email `hong_wang@mail.tsinghua.edu.cn` or `zhao_cx25@mails.tsinghua.edu.cn` with the subject **[Apply for TLCD] name_country(region)_organization**. Include your affiliation, research purpose, intended use, and requested data scope.
+For all 5,173 events, use the [ScienceDB record](https://doi.org/10.57760/sciencedb.017qa). This DOI supersedes the email application instructions in older sample release notes. The tag `samples-v1.1` identifies the sample archives only.

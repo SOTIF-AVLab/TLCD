@@ -1,5 +1,7 @@
 # TLCD 1.0 dataset information
 
+[Full dataset on ScienceDB](https://doi.org/10.57760/sciencedb.017qa) · [Sample events](samples/README.md) · [Review statistics](statistics/technical_validation/README.md)
+
 ## Scope
 
 TLCD 1.0 is organized around traffic-law-related driving events rather than complete trips. Each released event is a synchronized temporal window containing camera streams, structured vehicle/environment signals, a machine-readable evidence chain, and a reviewed event-level result.
@@ -50,7 +52,7 @@ Within each category, source segments contain one or more `event_*` directories.
 | `*_ObjInfo.csv` | Time-aligned fused-object states for surrounding traffic participants. |
 | `*_MapInfo.csv` | Time-aligned road, lane, and map attributes used by the monitor. |
 | `*_EvidenceChain.csv` | Category-specific trigger variables, thresholds, intermediate states, and compliance evidence. |
-| `*_record.json` | Human-readable event metadata, applicable provisions, temporal anchors, key evidence, reviewed compliance label, and auxiliary text. |
+| `*_record.json` | Event metadata, driving mode, applicable provisions, temporal anchors, key evidence, reviewed compliance label, and auxiliary text. |
 | `video/*.mp4` | Seven fixed-30-Hz H.264/AVC event videos covering 30° and 120° front views, rear, left-front, left-rear, right-front, and right-rear views. |
 
 The seven filenames are `video_30_event_NNN.mp4`, `video_120_event_NNN.mp4`, `video_rear_event_NNN.mp4`, and `video_Side_{B,F,L,R}_event_NNN.mp4`, where `NNN` is the zero-padded event number.
@@ -64,6 +66,8 @@ Each record's top-level `camera_set_id` selects one of seven entries in `camera_
 The file includes K, eight distortion coefficients, camera-to-ego rotation and translation, an xyzw quaternion, and both directions of the 4 × 4 transform. Intrinsics correspond to the distributed video resolution. Front 30° uses effective rectified intrinsics and zero distortion under the dataset's adopted convention; front 120° intrinsics are conditional on full-frame proportional resizing without extra cropping or reprojection. See the [usage guide](CAMERA_PARAMETERS.md) for coordinate axes, units, filename mappings and an executable lookup example.
 
 ## Event labels
+
+The top-level `DrivingMode` field in `*_record.json` stores one value per event, either `Autonomous Driving` or `Manual Driving`. The retained records include 3,027 autonomous and 2,146 manual driving events.
 
 `Result.Compliance_label` is the final event-level binary label:
 
@@ -96,12 +100,12 @@ The eight categories use different temporal semantics. Continuous-state constrai
 - Treat VLM text as auxiliary annotation and verify it against the evidence chain/video for safety-critical analyses.
 - Cite the exact dataset version or commit used.
 
-## Known packaging note
+## Review counts and file inventory
 
-One of 5,174 discovered candidate event directories did not contain a valid `record.json` and is excluded. The validated dataset count is therefore 5,173 events.
+Reviewers retained 5,173 of the 7,978 candidate events and excluded 2,805. The 303 repaired events are included in the 5,173. See [manual review and event curation](statistics/technical_validation/README.md).
+
+A separate [file inventory](statistics/qa_summary.json) found 5,174 directories, one of which lacked a record JSON. The 5,173 readable event records are the basis for the [composition tables](statistics/). Directory counts describe the file layout and cannot be used to reconstruct the candidate count.
 
 ## Samples and access
 
-One complete event for each city–category combination is distributed through the [`samples-v1.1`](https://github.com/SOTIF-AVLab/TLCD/releases/tag/samples-v1.1) release. The 16 events retain the previous sample identities and use the current dataset files. Each ZIP also includes the root-level parameter JSON, Chinese field dictionary, English camera guide and per-file checksums. See [`samples/README.md`](samples/README.md) for the manifest and validation results.
-
-The full dataset remains available through an application process. Contact `hong_wang@mail.tsinghua.edu.cn` or `zhao_cx25@mails.tsinghua.edu.cn` using the subject `[Apply for TLCD] name_country(region)_organization`; include affiliation, research purpose, intended use, and requested data scope.
+[ScienceDB](https://doi.org/10.57760/sciencedb.017qa) hosts the full dataset record. The [sample release](https://github.com/SOTIF-AVLab/TLCD/releases/tag/samples-v1.1) provides 16 events, one for each city and category. The [sample guide](samples/README.md) lists the archive contents, checksums and validation results.
