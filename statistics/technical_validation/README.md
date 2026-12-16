@@ -4,7 +4,7 @@
 
 We recorded **11,978 candidate events** during road tests. Limited staff time for manual review led us to remove **4,000 events** before offline processing or review.
 
-Reviewers examined the remaining **7,978 events**. They excluded 2,805 events with upstream signal defects that could not be reliably corrected and retained **5,173 events**. The 303 repaired records are included in the retained set.
+In the first round of quality control, reviewers classified each of the remaining **7,978 events** as ready to retain, potentially repairable or unsuitable for release. After all reviews, they excluded 2,805 events and retained **5,173 events**, including 303 repaired records.
 
 | City | Initially recorded | Removed before processing | Reviewed | Excluded after review | Retained | Repaired among retained |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -15,6 +15,21 @@ Reviewers examined the remaining **7,978 events**. They excluded 2,805 events wi
 The earlier table combined both stages in a single count of **6,805** events absent from the release (4,000 + 2,805). The [updated CSV](candidate_release_repair_counts.csv) separates these stages. The retention rate of **64.8%** uses all 7,978 reviewed events as its denominator. See the [combined totals](candidate_count_qa.json).
 
 **Future releases.** We plan to process and review the 4,000 events removed before processing and include those that meet the quality criteria in future versions of TLCD. These events are outside the current release.
+
+## Independent review and reassessment of potential repairs
+
+We sampled **800 events (10.03%)** from the 7,978 reviewed events in proportion to the size of each of the eight event categories. A different reviewer independently assessed each sampled event without seeing the first reviewer’s decisions or the monitoring system’s automated compliance verdict.
+
+| Decision | Agreements before discussion | Agreement rate | Disagreements |
+| --- | ---: | ---: | ---: |
+| Initial assessment (retain, consider repair or exclude) | 713 of 800 | 89.13% | 87 |
+| Whether the vehicle complied with the applicable rule | 791 of 800 | 98.88% | 9 |
+
+Of the 87 disagreements about data quality, 79 concerned whether a repair was feasible and eight resulted from reviewer error. All nine disagreements about compliance arose from interpretation errors. The two reviewers jointly checked each of these nine events and agreed on the final label.
+
+All 79 cases involving repair feasibility were among the **673 events** initially marked as potentially repairable. These disagreements prompted a separate cross-review of all 673 events, including those already sampled. Reviewers confirmed that 303 could be repaired and retained them after correction. The other 370 were among the 2,805 exclusions because the reviewers could not agree that these events could be reliably repaired.
+
+These figures come from manual review summaries. Individual paired assessments are unavailable, so the validation script cannot reconstruct reviewer agreement.
 
 ## How to check the counts
 
