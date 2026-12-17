@@ -118,6 +118,12 @@ The bars on the left show [contextual labels](statistics/scene_diversity/special
 
 ![Figure 6. Eight categories, primary subtypes and overlapping road and traffic contexts](manuscript/figures/fig6.png)
 
+## Cross-city evaluation
+
+The [example split](splits/) keeps all events recorded in the same city on the same day together. Use the 3,766 Nanjing events for five-fold cross-validation by recording day. Reserve all 1,407 Changchun events for the final test. Repeated visits can cover the same roads on different days.
+
+[Event assignments](splits/cross_city_split.csv) · [Reproduction script](splits/generate_splits.py) · [Counts for each fold](splits/README.md#folds)
+
 ## Review and validation
 
 We recorded **11,978 candidate events**. Because staff time for manual review was limited, we removed 4,000 events before offline processing and review. We reviewed the remaining **7,978 events**, excluded 2,805 and retained **5,173** (64.8% of those reviewed). Of the [303 repaired records](statistics/technical_validation/README.md#repairs-to-retained-records), 123 had a change in the final compliance label and 180 retained their original label. See the [city-level counts](statistics/technical_validation/candidate_release_repair_counts.csv) and [counting notes](statistics/technical_validation/README.md).

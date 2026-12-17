@@ -94,8 +94,8 @@ The eight categories use different temporal semantics. Continuous-state constrai
 
 ## Recommended use
 
-- Split data by source segment or collection session—not by individual event alone—to reduce temporal leakage.
-- Preserve city, driving-mode, category, and compliance distributions when constructing benchmark subsets.
+- Keep events from the same city and recording date together to reduce temporal leakage. Events from different source segments can overlap in time. The [cross-city example](splits/) groups Nanjing events into five folds by day and holds out all Changchun events for testing.
+- Report sample sizes and performance by driving mode and event category. For each split, describe the city, driving-mode, category and compliance distributions. Different recording days may cover the same roads.
 - Account for pronounced class imbalance and long-tailed contextual attributes.
 - Treat VLM text as auxiliary annotation and verify it against the evidence chain/video for safety-critical analyses.
 - Cite the exact dataset version or commit used.

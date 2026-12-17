@@ -15,6 +15,7 @@ The [public code](code/) starts with event-level observations produced by the re
 | [Event processing](code/event_processing/) | S5 creates `EgoInfo`, `ObjInfo` and `MapInfo`. S6 constructs the evidence chain. S7 generates the record JSON. |
 | [Historical corrections](code/event_processing/patches/) | S8 and later utilities document specific changes to earlier files. They are separate from the routine processing steps. |
 | [Video processing](code/video_processing/README.md) | Extraction, conversion to a fixed 30 Hz grid, placement of already masked files and a full-decoding checker for the distributed H.264/AVC videos. |
+| [Cross-city split](splits/) | Generate the example assignments and counts from the 5,173 event JSON files with the Python standard library. The script checks for shared source segments and overlapping time windows across groups within each city. |
 | [Validation](code/validation/) | Event, provision and scene summaries, review totals, file integrity and temporal checks. See the [counting notes](statistics/technical_validation/README.md) for the inputs to each review statistic. |
 
 The video conversion programs produce an intermediate HEVC stream. The licence-plate detector and masking encoder that produced the distributed H.264 files are outside this package. The S7 output precedes final text editing and `camera_set_id` assignment. Figure rendering and the vehicle's acquisition software are also outside the published code.

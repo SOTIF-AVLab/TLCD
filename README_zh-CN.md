@@ -118,6 +118,12 @@ Dataset/
 
 ![图 6 事件类别、主子类型和可重叠情景标签的分布](manuscript/figures/fig6.png)
 
+## 跨城市评价
+
+[划分示例](splits/README.md#中文说明)将同一城市同一采集日的全部事件划入同一集合。南京的 3,766 个事件按采集日分组，用于五折交叉验证。长春的 1,407 个事件全部保留用于最终测试。不同采集日仍可能覆盖相同路段。
+
+[逐事件划分清单](splits/cross_city_split.csv) · [生成脚本](splits/generate_splits.py) · [各折统计](splits/README.md#folds)
+
 ## 人工复核与数据核验
 
 道路测试共记录 **11,978 条候选事件**。受人力限制，我们在离线处理和人工复核前移除了 4,000 条事件。其余 **7,978 条事件**进入人工复核，复核后排除 2,805 条，保留 **5,173 条**，占复核总数的 64.8%。在[修复后保留的 303 条记录](statistics/technical_validation/README.md#repairs-to-retained-records)中，123 条修改了合规标签，180 条合规标签不变。详见[分城市统计表](statistics/technical_validation/candidate_release_repair_counts.csv)和[统计口径说明](statistics/technical_validation/README.md)。
