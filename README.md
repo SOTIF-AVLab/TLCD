@@ -22,7 +22,17 @@ The FAW Hongqi EH7 test vehicle carried seven cameras, three LiDARs, five millim
 
 ![Figure 1. Hongqi EH7 test vehicle and sensor layout](manuscript/figures/fig1.png)
 
-**Figure 3. Road-test coverage.** The routes cover highways and urban expressways in Nanjing (left) and Changchun (right). Red points mark the local coordinate origins. The [road tests](DATASET_INFO.md#collection-boundary) covered 1,350.14 km in Nanjing and 684.80 km in Changchun, totalling **2,034.94 km over 29.41 h**. These totals describe the source trips. An event window captures only the interval around a trigger.
+**Table 2. Driving mileage and duration of TLCD 1.0** · [Download CSV](statistics/table2_road_tests.csv)
+
+| Collection site | Manual (km) | Autonomous (km) | Total (km) | Manual (h) | Autonomous (h) | Total (h) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Nanjing | 776.33 | 573.81 | 1,350.14 | 11.34 | 8.36 | 19.70 |
+| Changchun | 51.01 | 633.79 | 684.80 | 1.73 | 7.98 | 9.71 |
+| **Total** | **827.34** | **1,207.60** | **2,034.94** | **13.07** | **16.34** | **29.41** |
+
+Distances and durations cover the [complete road tests](DATASET_INFO.md#collection-boundary), including driving outside the released event windows.
+
+**Figure 3. Road-test coverage.** The routes cover highways and urban expressways in Nanjing (left) and Changchun (right). Red points mark the local coordinate origins.
 
 ![Figure 3. Nanjing and Changchun road-test routes over satellite imagery](manuscript/figures/fig3.png)
 
@@ -83,6 +93,24 @@ For video geometry, match the event's `camera_set_id` and the video's tag using 
 | Road-marking compliance | 652 | 509 | 143 |
 | Overtaking | 52 | 34 | 18 |
 | **Total** | **5,173** | **3,457** | **1,716** |
+
+**Released events per 100 km** · [Download CSV](statistics/05_released_events_per_100km.csv)
+
+Each released event counts once. We use the corresponding road-test distance in Table 2 for each column. The city columns combine both driving modes, and the driving-mode columns combine both cities.
+
+| Event category | Nanjing | Changchun | Autonomous driving | Manual driving | Overall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Maximum speed limit | 74.44 | 45.12 | 25.84 | 121.11 | 64.57 |
+| Minimum speed limit | 14.00 | 31.98 | 27.00 | 9.91 | 20.05 |
+| Following distance | 29.26 | 27.16 | 39.58 | 12.45 | 28.55 |
+| Lateral distance | 74.14 | 38.26 | 74.78 | 43.51 | 62.07 |
+| Lane change | 43.48 | 31.98 | 45.13 | 31.55 | 39.61 |
+| Continuous lane change | 5.70 | 2.92 | 3.56 | 6.53 | 4.77 |
+| Road-marking compliance | 35.03 | 26.14 | 33.21 | 30.34 | 32.04 |
+| Overtaking | 2.89 | 1.90 | 1.57 | 3.99 | 2.56 |
+| **Total** | **278.93** | **205.46** | **250.66** | **259.39** | **254.21** |
+
+For example, 3,766 released events from 1,350.14 km of road testing in Nanjing give 278.93 events per 100 km. Totals use the original counts and distances, so rounding can cause small differences from the sum of the displayed rates. [Calculation and source counts](statistics/README.md#released-events-per-100-km).
 
 **Figure 6. Event subtypes and driving contexts.** The inner ring shows each category's share of all events. Each event has one of [34 primary subtypes](statistics/scene_diversity/category_scene_counts.csv). The percentages on the right use the corresponding category as the denominator. For example, the 806 lane-change events comprise 364 completed left changes, 356 completed right changes and 86 cases of line overlap without a completed lane change.
 

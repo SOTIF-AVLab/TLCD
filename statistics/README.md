@@ -14,3 +14,21 @@ The composition tables use the driving mode and final compliance label in each o
 - [`technical_validation/`](technical_validation/): technical-validation reports and an explanation of the video checks covering the 16 public sample events.
 
 Statistics count each valid `record.json` as one event record. When an event applies to multiple legal provisions, provision-level tables count one event–provision pair per applicable provision, giving 5,470 pairs.
+
+## Released events per 100 km
+
+The [rate table](05_released_events_per_100km.csv) uses all 5,173 released events. Each event counts once, even if several provisions apply. The [road-test distances and durations](table2_road_tests.csv) reproduce Table 2 in the manuscript and cover the full source trips.
+
+**Released events per 100 km** = 100 × released event count ÷ road-test distance in km.
+
+| Column | Source for the event count | Road-test distance (km) |
+| --- | --- | ---: |
+| Nanjing | [City counts](01_city_category.csv), both modes | 1,350.14 |
+| Changchun | [City counts](01_city_category.csv), both modes | 684.80 |
+| Autonomous driving | [Mode counts](03_category_driving.csv), both cities | 1,207.60 |
+| Manual driving | [Mode counts](03_category_driving.csv), both cities | 827.34 |
+| Overall | [Category totals](03_category_driving.csv), both cities and modes | 2,034.94 |
+
+For each category, use the event count for that category and the full distance for the column. For example, the 312 maximum-speed-limit events recorded in autonomous mode give 100 × 312 ÷ 1,207.60 = 25.84 released events per 100 km. The overall rate is 100 × 5,173 ÷ 2,034.94 = 254.21. All rates, including totals, are rounded independently to two decimal places.
+
+These rates describe the records retained in TLCD 1.0 after [event selection and review](technical_validation/README.md).

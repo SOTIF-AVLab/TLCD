@@ -1,0 +1,10 @@
+event_category,nanjing,changchun,autonomous_driving,manual_driving,overall
+Maximum speed limit,74.44,45.12,25.84,121.11,64.57
+Minimum speed limit,14.00,31.98,27.00,9.91,20.05
+Following distance,29.26,27.16,39.58,12.45,28.55
+Lateral distance,74.14,38.26,74.78,43.51,62.07
+Lane change,43.48,31.98,45.13,31.55,39.61
+Continuous lane change,5.70,2.92,3.56,6.53,4.77
+Road-marking compliance,35.03,26.14,33.21,30.34,32.04
+Overtaking,2.89,1.90,1.57,3.99,2.56
+Total,278.93,205.46,250.66,259.39,254.21
