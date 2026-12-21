@@ -1,9 +1,10 @@
-# TLCD数据集介绍
+# TLCD 1.0 中文字段字典
+
+[English](DatasetInfo_EN.md)
 
 ## 1. 总体介绍
 
-本数据集采用论文所述的**在线监测与事件触发记录流程**。车端交通法规合规性监测模块处理连续输入的多传感器、车身和地图时序信号，并将候选事件的触发信息反馈给记录系统。记录系统维护滚动缓存，按事件边界回取触发前数据、继续采集触发后数据，保存对应事件时间窗内的同步数据。离线处理将已保存的事件数据转换为结构化输入、证据链与事件摘要；最终事件级合规标签经人工复核确定。每个发布样本以可审计的**事件级合规性记录（event-level compliance event）**为单元，包含：
-
+车载系统持续监测交通法规的适用条件，规则触发后，记录系统从缓存中提取相应时间窗口内的信号与视频。经离线处理和人工复核，每个事件包含以下文件。
 - **上游结构化输入**：EgoInfo / ObjInfo / MapInfo（车端原始输入信号在事件窗口内的裁剪与结构化表示）
 - **下游证据链输出**：EvidenceChain.csv（用于支撑判定结论的关键证据字段）
 - **事件摘要记录**：record.json（面向人工复核/审计的时间、法规条款、结论、原因与建议等摘要信息）
@@ -35,9 +36,9 @@
 - `<artifact>`：文件内容类型标识，包括 `EgoInfo` / `ObjInfo` / `MapInfo` / `EvidenceChain` / `record`。
 - `<ext>`：文件扩展名，`csv` 或 `json`。
 
-`segment` 定义：用于组织事件并追溯来源的源记录分组。其目录名记录来源标识和该分组的起止时间，一个 `segment` 目录下可以包含一个或多个 `event_XX` 事件目录。`segment` 的时间范围不等于单个事件的时间窗，也不将事件时长固定为 5 min；单个事件的起止以对应 `record.json` 为准，CSV 中的 `event_time` 表示事件内相对时间。
+一个 `segment` 对应一段源记录，目录名包含来源标识和起止时刻。每个目录下可有多个 `event_XX` 子目录，单个事件的起止时间见对应的 `record.json`。
 
-所有 CSV 统一包含 `event_time` 列，表示事件区间内的相对时间轴，且所有CSV统一插值处理为100 Hz 采样率。
+四个 CSV 共用 100 Hz 的事件时间轴，`event_time` 的单位为秒，相邻采样点间隔 0.01 秒。
 
 ---
 
@@ -45,8 +46,8 @@
 
 ## A1. EgoInfo（自车信息）
 
-**文件：** `*_EgoInfo.csv`  
-**性质：** 上游输入（车端原始信号结构化）  
+**文件：** `*_EgoInfo.csv`<br>
+**性质：** 上游输入（车端原始信号结构化）<br>
 **内容：** 事件区间内的自车状态序列（定位、航向、车速等），按事件区间裁剪。
 
 ### A1.1 字段说明表
@@ -63,8 +64,8 @@
 
 ## A2. ObjInfo（障碍物信息）
 
-**文件：** `*_ObjInfo.csv`  
-**性质：** 上游输入（车端融合感知障碍物信息结构化）  
+**文件：** `*_ObjInfo.csv`<br>
+**性质：** 上游输入（车端融合感知障碍物信息结构化）<br>
 **内容：** 事件区间内障碍物列表（最多 30 个）的属性序列。
 
 ### A2.1 表结构约定
@@ -99,8 +100,8 @@
 
 ## A3. MapInfo（地图与车道线信息）
 
-**文件：** `*_MapInfo.csv`  
-**性质：** 上游输入（地图定位及车道线相关信息结构化）  
+**文件：** `*_MapInfo.csv`<br>
+**性质：** 上游输入（地图定位及车道线相关信息结构化）<br>
 **内容：** 事件区间内道路属性（道路类型、曲率、坡度、限速、车道类型等）与车道线参数（Quality、车道线拟合参数C0~C3、Type等）。
 
 
@@ -135,8 +136,8 @@
 
 ## B1. EvidenceChain（证据链）
 
-**文件：**`*_EvidenceChain.csv`  
-**性质：** 下游输出（监测结果与关键证据抽取）  
+**文件：**`*_EvidenceChain.csv`<br>
+**性质：** 下游输出（监测结果与关键证据抽取）<br>
 **内容：** 用于支撑合规判定的关键证据字段，便于复核与审计。证据链字段通常来自：
 - 上游输入（EgoInfo / ObjInfo / MapInfo）
 - 监测算法内部关键变量（例如 TTC、距离阈值）
@@ -404,9 +405,10 @@
 
 #### B1.8.3 补充说明
 - 超车事件证据链对应文件名形如 `Overtake_event_<n>_EvidenceChain.csv`，字段名与上表保持一致；
-- `trigger_overtake` 仅在确认构成超车的帧取 `1`：第二次换道过程中，两次越线间隔小于 `20 s`，两次换道方向相反，且被超车辆已位于自车后方，或目标消失前已位于自车后方；
-- 被超车辆在第一次换道开始时刻锁定：根据 S7 生成的 `MapInfo.csv` 中左右车道线三次拟合方程确定自车当前车道，再从 `ObjInfo.csv` 中选择同车道最近前车作为目标；后续逐帧根据目标的 `x/y/vx` 状态相似度重新匹配，不直接信任旧索引；
-- `FV_DistanceX < 0` 表示被超车辆位于自车后方；当目标不可用或匹配丢失时，`FV_velocity`、`FV_DistanceX`、`FV_DistanceY` 置为 `-1`，`FV_ObjID` 置为 `-1`；
+- 两次有效换道方向相反且跨线时刻相隔不足 `20 s` 时，将该序列提取为候选超车事件。复核人员随后确认自车是否实际超越前车（见 B2.2）。
+- `trigger_overtake` 记录逐帧触发状态。在第二次换道过程中，若跟踪的目标车已位于自车后方，或在跟踪丢失前已位于自车后方，该字段取 `1`。
+- 被超车辆在第一次换道开始时刻锁定：根据 S5 生成的 `MapInfo.csv` 中左右车道线三次拟合方程确定自车当前车道，再从 `ObjInfo.csv` 中选择同车道最近前车作为目标；后续逐帧根据目标的 `x/y/vx` 状态相似度重新匹配，不直接信任旧索引；
+- 当 `FV_ObjID` 有效时，`FV_DistanceX < 0` 表示被超车辆位于自车后方；当目标不可用或匹配丢失时，`FV_velocity`、`FV_DistanceX`、`FV_DistanceY` 置为 `-1`，`FV_ObjID` 置为 `-1`；
 - `OvertakeDirection` 仅在 `trigger_overtake == 1` 的帧有效，左侧超车取 `1`，右侧超车取 `2`，未触发帧统一为 `0`；
 
 
@@ -414,8 +416,8 @@
 
 ## B2. record.json（事件可读化摘要）
 
-**文件：** `*_record.json`（示例：`lane_change_event_1_record.json`）  
-**性质：** 下游输出（事件级可读化摘要 / 审计记录）  
+**文件：** `*_record.json`（示例：`lane_change_event_1_record.json`）<br>
+**性质：** 下游输出（事件级可读化摘要 / 审计记录）<br>
 **内容：** `record.json` 汇总事件时间、适用条款、事件锚点、关键事实、合规结论、违规原因和驾驶建议。逐帧触发状态和合规判定依据见 `EvidenceChain.csv`。
 
 ### B2.1 统一JSON结构
@@ -444,7 +446,7 @@
     "...类别相关关键证据...": "..."
   },
   "Result": {
-    "Compliance_label": "Compliance/Violation/Unknown",
+    "Compliance_label": "Compliance/Violation",
     "Violation_reason": "...",
     "Driving_suggestion_VLM": "...",
     "Scenario_description_VLM": "..."
@@ -467,13 +469,16 @@
 | EventAnchor.anchor_time | 事件锚点时间 | 字符串或字符串列表，表示一个锚点时刻或一组锚点/区间边界时刻，单位为 `s`；具体语义由 `Anchor_type` 决定 |
 | Evidence | 关键事实摘要 | 不要求各事件类型字段完全相同；用于记录与法规判断直接相关的可读化证据，如跨线时刻、目标车距离、道路类型、阈值等 |
 | Evidence.Article_status | 条款级判定 | 使用英文记录各触发条款的 `Compliance`、`Violation` 或 `Unknown` 状态；发生状态变化时使用由 `→` 连接的英文状态序列，例如 `Compliance→Violation` |
-| Result.Compliance_label | 合规结论 | 取值为 `Compliance`、`Violation` 或 `Unknown` |
+| Evidence.Overtake_behavior_confirmed | 人工复核后的事件级超车标记 | 在 `08_Overtake` 类别中，`true` 表示自车完成了左侧超车（OT1）或右侧超车（OT2），`false` 表示仅发生换道（OT3）。 |
+| Evidence.Target_vehicle_passed_between_lane_changes | 目标车位置自动比较结果 | 比较两次换道开始时刻目标车相对自车的纵向距离。若自车在第二次换道开始后才超越目标车，即使最终完成超车，该字段也可能为 `false`。 |
+| Result.Compliance_label | 合规结论 | 发布事件的取值为 `Compliance` 或 `Violation` |
 | Result.Violation_reason | 违规原因 | 若合规则通常为 `None`；若证据不足则说明缺失原因 |
 | Result.Driving_suggestion_VLM | 驾驶建议 | 基于视觉语言模型生成并经修订的英文辅助建议，针对当前事件记录区间，供人工复核和结果展示使用 |
 | Result.Scenario_description_VLM | 场景描述 | 结合对应视频与结构化证据生成并经修订的英文场景描述，涵盖当前法规类别关注的道路、车道、车辆、距离、速度、标线或换道过程等事实 |
 
 ### B2.3 约定
 - `Result.Compliance_label` 记录人工复核后的事件级合规结论。可结合 `EvidenceChain.csv` 中的触发和合规字段核对判定过程。
+- 在 `08_Overtake` 类别中筛选 `Evidence.Overtake_behavior_confirmed = true`，可获得 41 个实际完成超车的事件。其余 11 个 OT3 事件可用于研究超车行为识别及交通法规适用性判断。这些事件的 `Result.Compliance_label` 取值为 `Compliance`，仅表示未记录到超车违规。
 - `record.json` 中的键、枚举值和自然语言文本均使用英文。
 - `Scenario_description_VLM` 和 `Driving_suggestion_VLM` 为辅助文本注释，不直接决定 `Compliance_label`。
 - `EventAnchor` 包含 `Anchor_type` 和 `anchor_time`。`anchor_time` 为字符串或字符串列表，记录事件抽取或状态变化的关键时刻。
@@ -498,7 +503,7 @@
 # Part C：事件视频数据
 
 ## C1. video（事件视频文件夹）
- 
+
 **内容：** 存放与单个事件样本对应的七路相机视频片段，用于人工复核、事件回放、结果展示与审计留痕。该文件夹中的视频应与同一事件的 `EgoInfo / ObjInfo / MapInfo`、`EvidenceChain.csv` 以及 `record.json` 对应，并在时间窗口上保持一致。
 
 ### C1.1 目录结构
@@ -522,16 +527,11 @@
 
 视频处理状态采用本数据集的统一使用约定：前视 30° 按已矫正图像处理，其余六路仍保留畸变。
 
-### C1.3 时间对齐约定
-- 视频片段与同一事件的 `record.json` 时间窗口关联；`event_time` 和 `record.json` 中的事件时间范围是结构化信号的权威时间基准。
-- 视频采用 30 Hz 固定帧率，结构化 CSV 采用 100 Hz 采样率；视频帧与结构化采样点并非一一对应，应按事件相对时间关联。
-- 视频播放轴与事件窗口的对应关系表示时间窗口及播放时长上的对齐，不等同于原始相机采集时刻与结构化信号逐帧精确同步；若存在帧级误差、丢帧或单视角缺失，应在生成流程中显式记录。
+### C1.3 时间对齐与使用
 
-### C1.4 使用说明
-- `*_video` 主要用于人工复核与可视化展示，不作为法规判定的唯一依据。
-- 事件最终的结构化判定结果以 `EvidenceChain.csv` 为准，`record.json` 为其可读化摘要，视频用于辅助解释事件过程与结论。
-- 若视频中叠加了检测框、车道线、文本说明等可视化信息，应视为展示层信息，不替代原始结构化字段。
+视频帧率为 30 Hz，结构化数据的采样率为 100 Hz。分别以首帧的播放时间戳和首行的 `event_time` 为零点，在共同覆盖的时间范围内，将每个视频帧与相对时间最接近的 CSV 记录配对。
 
+使用 `video/` 下的七路视频回看事件。经人工复核的事件级结论见 `record.json` 的 `Result.Compliance_label`，各采样时刻的触发状态、判定结果和相关变量见 `EvidenceChain.csv`。
 
 ## C2. 相机参数
 

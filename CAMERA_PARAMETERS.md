@@ -1,8 +1,8 @@
 # Camera parameters
 
-[`camera_parameters.json`](camera_parameters.json) contains seven parameter sets, each with seven camera views. Select the set using the `camera_set_id` in an event's `*_record.json`, then select the camera using the video's `video_tag`. Do not infer the parameter set from the city alone: vehicle 22 has two sets.
+[`camera_parameters.json`](camera_parameters.json) contains seven parameter sets, each with seven camera views. Select the set using the `camera_set_id` in an event's `*_record.json`, then select the camera using the video's `video_tag`. Vehicle 22 has two parameter sets.
 
-The JSON is distributed unchanged from the dataset root. It contains video-resolution intrinsics, distortion coefficients, camera-to-ego extrinsics, inverse transforms, coordinate conventions and parameter-use conditions. The Chinese field dictionary is in [`DatasetInfo.md`](DatasetInfo.md#c2-相机参数).
+The JSON is distributed unchanged from the dataset root. It contains video-resolution intrinsics, distortion coefficients, camera-to-ego extrinsics, inverse transforms, coordinate conventions and parameter-use conditions. See the [English](DatasetInfo_EN.md#c2-camera-parameters) or [Chinese](DatasetInfo.md#c2-相机参数) field dictionary.
 
 ## Video names and geometry
 
@@ -18,7 +18,7 @@ For `video_<tag>_event_NNN.mp4`, use `<tag>` as `video_tag`.
 | `Side_R` | Right-front | 1920 × 1200 | Distortion retained |
 | `Side_B` | Right-rear | 1920 × 1200 | Distortion retained |
 
-These sizes describe the distributed videos, not the sensor's native acquisition resolution. The refreshed samples use H.264/AVC in MP4 at 30 frames/s. Video frames and 100-Hz structured samples are associated by event-relative time; they are not in one-to-one correspondence.
+The table gives the dimensions of the released H.264/AVC videos. Match video frames (30 Hz) to structured samples (100 Hz) by elapsed time within the event.
 
 ## Parameter sets
 

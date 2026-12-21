@@ -1,40 +1,12 @@
 # Video processing
 
-This directory contains the historical extraction/fixed-frame-rate stage, the subsequent masked-video release-layout utility, and a read-only checker for the current H.264 release.
-
-The refreshed `samples-v1.1` videos are masked, fixed-30-Hz H.264/AVC MP4 files. Each current event has seven videos directly under `video/`. The earlier HEVC-stage scripts depend on staging, backup and QA files that are not distributed with the current samples. Do not run their promotion/audit commands against the reduced current layout. Current sample validation is documented in [`samples/`](../../samples/).
-
-## Historical extraction and fixed-rate stage
-
-1. `extract_valid_videos_from_record_timestamps.py` selects the seven camera streams from the original ROS bags using each released event's timestamp interval.
-2. `regenerate_fixed_fps_event_videos.py` maps decodable source frames to a fixed 30-Hz event-time grid for one event. The nearest real frame is repeated when required; interpolated imagery is not synthesized.
-3. `regenerate_all_fixed_fps_videos.py` runs the fixed-rate conversion across the dataset.
-4. `audit_fixed_fps_dataset.py` independently verifies codec, frame rate, decoded frame count, duration, and preservation of source videos.
-5. `promote_fixed_fps_dataset.py` promotes an audited staging directory while retaining the original H.265 videos for rollback.
-
-## Masking and release-layout stage
-
-The recorded processing order is: source extraction → fixed-30-Hz event-window conversion → masking/H.264 output in `video/video_masked/` → promotion into the released `video/` directory. Original videos and intermediate assets were retained in a separate backup, not included in the public ZIPs. Masking does not establish frame-level synchronization with the 100-Hz structured signals.
-
-`dataset_masked_restructure.py` checks the seven pairs of source and masked videos and their MP4 durations, backs up the original files, installs the masked videos and verifies the release layout. The licence-plate detector and H.264 encoder are outside this package.
-
-The maintenance utility's `audit` and `verify` commands are read-only for dataset contents. `backup` writes a backup; `promote` and `relocate` change the source layout and can remove backed-up intermediate copies. Use them only on the historical pre-promotion layout after checking the audit and backup. The `relocate` command is a recovery path requiring matching saved backup-selection metadata, not the normal starting command. Public sample users do not need any of these maintenance commands.
-
-For a restored historical working copy, inspect the input layout without promoting it:
-
-```bash
-python dataset_masked_restructure.py audit \
-  --source /path/to/historical-working-copy \
-  --report /path/to/new-masked-layout-audit.json
-```
-
-The historical input must contain four CSVs, one record JSON, `clip/`, `video_original_h265/`, `video_cfr30_metadata/`, seven source MP4s in `video/`, and their seven masked counterparts in `video/video_masked/`. Its duration checks read MP4 headers only; backup verification uses file paths and sizes, not historical content hashes. They are not full-decoding or missed-redaction tests.
+Each [released sample](../../samples/README.md) contains seven masked H.264/AVC videos at 30 Hz in the event’s `video/` directory.
 
 ## Current H.264 release checker
 
-`audit_final_videos.py` is a standalone checker derived from the current sample-release validation. It works directly with the reduced released layout and does not need the historical backups. It verifies seven expected views, H.264, 30 Hz, dimensions against the referenced camera parameter set, and complete decoding. For the interval `T` in seconds from the record JSON's `Timestamp` field, the decoded frame count must be within half a frame of `30T`. Either nearest integer is valid in an exact tie. The checker reports the duration computed from the decoded count and frame rate alongside the stream header duration. See the [full dataset timing audit](../../statistics/technical_validation/README.md#video-validation) for the comparison with CSV sample times. It never changes input data and refuses to overwrite an existing report.
+[audit_final_videos.py](audit_final_videos.py) decodes every frame in each of the seven camera views. It checks the codec, frame rate, dimensions in `camera_parameters.json` and the frame count against the interval `T` in seconds from `Timestamp` in `*_record.json`. The count must be within half a frame of `30T`.
 
-Use a separate environment for the current checker:
+Run the following commands from this directory in a Python environment for the checker. The input root should contain `camera_parameters.json` and the city folders. Choose a new report path.
 
 ```bash
 python -m pip install -r requirements-final-video.txt
@@ -43,31 +15,39 @@ python audit_final_videos.py \
   --output /path/to/new-final-video-report.json
 ```
 
-The root must include `camera_parameters.json` and the city/category/segment/event folders. Repeated `--event CITY/CATEGORY/SEGMENT/event_XX` options restrict the check to selected events. Without them, all event directories under that root are checked. The report states its selection and counts; checking a sample folder is not a full-dataset audit. This checker does not assess missed redactions, annotation correctness or original sensor synchronization.
+By default the checker processes all events under the input root. Repeat `--event CITY/CATEGORY/SEGMENT/event_XX` to select specific events. The report includes the selection and results for each video. The [timing audit](../../statistics/technical_validation/README.md#video-validation) compares presentation timestamps with CSV sampling times.
 
-In the current checker's environment, run its regression tests from this directory with:
+To run the regression tests from this directory, use `python -m unittest discover -s tests -v`.
 
-```bash
-python -m unittest discover -s tests -v
-```
+## Preparing video from road-test recordings
 
-## Historical-stage environment
+The following scripts require the original camera streams and a working copy of the event records. They produce HEVC video before licence-plate masking and H.264 encoding. The release checker above runs directly on the distributed files.
+
+Use Python 3.10 or newer, FFmpeg and FFprobe. Install the conversion dependencies in a separate environment because the converter and checker use different PyAV versions.
+
+### Extracting event windows
+
+[extract_valid_videos_from_record_timestamps.py](extract_valid_videos_from_record_timestamps.py) reads the seven camera streams from the original ROS bags. It uses each event’s timestamp interval and writes the extracted clips under `video/mp4/` in the working copy.
 
 ```bash
 python -m pip install -r requirements-fixed-fps.txt
+export TLCD_NANJING_SOURCE_ROOT=/path/to/recordings/Nanjing
+export TLCD_CHANGCHUN_SOURCE_ROOT=/path/to/recordings/Changchun
+export TLCD_NANJING_VALID_ROOT=/path/to/working-copy/Nanjing_valid
+export TLCD_CHANGCHUN_VALID_ROOT=/path/to/working-copy/Changchun_valid
+python extract_valid_videos_from_record_timestamps.py
 ```
 
-Use Python 3.10 or newer (the release code was smoke-tested with Python 3.12). The scripts require FFmpeg/FFprobe on `PATH`. For example:
+### Converting to 30 Hz
+
+The [single-event converter](regenerate_fixed_fps_event_videos.py) selects the nearest available camera frame at each point on the 30 Hz grid. The [batch converter](regenerate_all_fixed_fps_videos.py) and [conversion audit](audit_fixed_fps_dataset.py) expect the seven source MP4s directly under each event’s `video/` directory. For freshly extracted clips, copy them from `video/mp4/` to `video/` in a separate preparation tree before running these commands.
 
 ```bash
-python extract_valid_videos_from_record_timestamps.py \
-  --dataset-root /path/to/Dataset \
-  --source-root /path/to/original-data
-
+ROOT=/path/to/preparation-tree
 python regenerate_all_fixed_fps_videos.py \
-  --dataset-root /path/to/Dataset \
-  --fps 30 \
-  --timing-source event-window
+  --dataset-root "$ROOT" --fps 30 --timing-source event-window --encoder libx265 \
+  --event-manifest "$ROOT/events.json" --status-log "$ROOT/conversion.jsonl"
+python audit_fixed_fps_dataset.py \
+  --dataset-root "$ROOT" --fps 30 --encoder libx265 \
+  --event-manifest "$ROOT/events.json" --report "$ROOT/conversion-audit.json"
 ```
-
-Run the audit before promotion. `promote_fixed_fps_dataset.py --mode apply` changes directory names and should only be used after reviewing a passing audit report.

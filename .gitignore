@@ -25,3 +25,15 @@ release_assets/
 
 # Local manuscript-figure programs are intentionally not published.
 scripts/
+
+# Local validation reports and event-level manifests
+/local-audit/
+/statistics/*manifest.csv
+/statistics/qa_summary.json
+/statistics/technical_validation/dataset_integrity_*.csv
+/statistics/technical_validation/dataset_integrity_*.json
+/statistics/scene_diversity/event_scene_classification.csv
+/statistics/scene_diversity/read_errors.csv
+/statistics/scene_diversity/*_event_list.csv
+/statistics/scene_diversity/manual_overtake_review.csv
+/statistics/scene_diversity/scene_diversity_statistics.md

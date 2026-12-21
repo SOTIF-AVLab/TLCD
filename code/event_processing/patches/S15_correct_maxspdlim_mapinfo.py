@@ -9,10 +9,6 @@ import numpy as np
 import pandas as pd
 
 
-EVENT_ROOT = Path(r"Z:\HongqiData\Nanjing\20240910\zEvent_MaxSpdlim")
-CSV_ALL_ROOT = Path(r"Z:\HongqiData\Nanjing\20240910\csv_all")
-CSV_SELECTED_ROOT = Path(r"Z:\HongqiData\Nanjing\20240910\csv_selected")
-
 LINE_FILE = "select_VH_1_IDT_Sf_MapLocSrv_Line_struct.csv"
 RECOMMENDED_FILE = "VH_1_IDT_Sf_MapLocSrv_RecommendedLane_struct.csv"
 TRAVEL_SPEED_FILE = "VH_1_IDT_Sf_MapLocSrv_TravelSpeed_struct.csv"
@@ -295,13 +291,16 @@ def calibrate_segment(event_dir: Path, csv_all_root: Path, csv_selected_root: Pa
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Correct MaxSpdlim MapInfo lane fields with map raw signals.")
-    parser.add_argument("--event-root", type=Path, default=EVENT_ROOT)
-    parser.add_argument("--csv-all-root", type=Path, default=CSV_ALL_ROOT)
-    parser.add_argument("--csv-selected-root", type=Path, default=CSV_SELECTED_ROOT)
+    parser.add_argument("--event-root", type=Path, required=True)
+    parser.add_argument("--csv-all-root", type=Path, required=True)
+    parser.add_argument("--csv-selected-root", type=Path, required=True)
     args = parser.parse_args()
 
     all_outputs = []
-    for events_path in sorted(args.event_root.glob("*_CSV/MaxSpdlim_events.csv")):
+    paths = sorted(args.event_root.glob("*_CSV/MaxSpdlim_events.csv"))
+    if not paths:
+        parser.error(f"No *_CSV/MaxSpdlim_events.csv found in {args.event_root}")
+    for events_path in paths:
         event_dir = events_path.parent
         outputs = calibrate_segment(event_dir, args.csv_all_root, args.csv_selected_root)
         all_outputs.extend(outputs)

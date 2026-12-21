@@ -1,16 +1,17 @@
 # Processing and validation code
 
-This directory contains the custom code used after event-triggered acquisition to construct and validate TLCD 1.0.
+## Working with released events
 
-| Directory | Purpose |
+- [Validation](validation/) reproduces the event statistics and checks the file structure, CSV time axes and video timestamps.
+- The [H.264 release checker](video_processing/README.md#current-h264-release-checker) decodes all seven camera views and verifies frame counts and image dimensions.
+- The [cross-city split](../splits/) groups events for training and evaluation.
+
+## Preparing event records
+
+| Directory | Inputs and outputs |
 | --- | --- |
-| [`event_processing/`](event_processing/) | Generate the three structured CSV inputs, build `EvidenceChain.csv`, create `record.json`, and document historical correction scripts. |
-| [`video_processing/`](video_processing/) | Historical fixed-30-Hz HEVC extraction/conversion, promotion of already-masked videos, and read-only full-decoding validation of current H.264 samples. The masking detector/encoder itself is not included; see the scope notes. |
-| [`vlm_review/`](vlm_review/) | Generate auxiliary scene descriptions and driving suggestions and flag questionable cases for manual review. |
-| [`validation/`](validation/) | Reproduce dataset statistics and run structural, temporal, and video-integrity checks. |
+| [Event processing](event_processing/) | MATLAB and Python scripts convert recorded event windows into four CSV files and one JSON record. A [speed-limit correction example](event_processing/patches/) shows how a change propagates through these files. |
+| [Video processing](video_processing/) | The extraction and conversion scripts use the original camera streams and event timestamps to produce fixed-rate video before masking. |
+| [Scene review](vlm_review/) | The review scripts use event data to generate auxiliary text and flag potential inconsistencies. |
 
-Processing starts at S5 with the event windows recorded by the acquisition platform.
-
-Set `TLCD_DATA_ROOT` for the MATLAB S5–S6 scripts. The VLM programs read the API credential from `QWEN_API_KEY` or an external key file.
-
-The [historical patches](event_processing/patches/) document earlier corrections. New events use S5–S7. Check project-specific paths before running any patch.
+The [dataset](https://doi.org/10.57760/sciencedb.017qa) contains the processed events. The preparation scripts for structured signals and video extraction require the original road-test inputs.

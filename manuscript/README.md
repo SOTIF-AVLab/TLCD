@@ -1,11 +1,16 @@
-# Manuscript materials
+# TLCD 1.0 figures and tables
 
-This directory contains an earlier working draft, its bibliography and the figures used in the [dataset overview](../README.md). The LaTeX source is incomplete and may differ from the manuscript under review.
+[Dataset overview](../README.md) · [中文介绍](../README_zh-CN.md) · [ScienceDB](https://doi.org/10.57760/sciencedb.017qa)
 
-- [Table 2 in the dataset overview](../README.md#road-tests-and-event-recording) gives the road-test mileage and duration by city and driving mode. [Download Table 2](../statistics/table2_road_tests.csv) or view the [released events per 100 km](../statistics/05_released_events_per_100km.csv).
-- [Figure 3](figures/fig3.png) shows road-test coverage in Nanjing and Changchun. The basemap is [Sentinel-2 cloudless](https://s2maps.eu) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024).
-- [Figure 4](figures/fig4.png) follows a rule trigger through event recording and offline review.
-- [Figure 5](figures/fig5.png) summarises the retained events. [Figure 6](figures/fig6.png) shows primary subtypes and driving contexts.
-- [Table 5 in the dataset overview](../README.md#inside-an-event) describes the directory hierarchy and event files.
+| Figure | Contents | Related files |
+| --- | --- | --- |
+| [1](figures/fig1.png) | (a) Sensor layout and fields of view. (b) Recording hardware and data flow. | [Camera parameters](../CAMERA_PARAMETERS.md) |
+| [2](figures/fig2.png) | Road-test routes in Nanjing and Changchun | [Table 2. Road-test distances and durations](../statistics/table2_road_tests.csv) |
+| [3](figures/fig3.png) | Monitoring, event extraction and review | [Table 5. Files in an event](../README.md#inside-an-event) |
+| [4](figures/fig4.png) | Event composition | [City and category counts](../statistics/01_city_category.csv) |
+| [5](figures/fig5.png) | Event subtypes and driving contexts | [Subtype and context tables](../statistics/scene_diversity/) |
+| [6](figures/fig6.png) | Right-side overtaking in Nanjing | [Time series](../statistics/technical_validation/temporal_consistency_case_source.csv) · [Event archives](../samples/README.md#download) |
 
-Use [ScienceDB](https://doi.org/10.57760/sciencedb.017qa) to access and cite the dataset. The [review counts](../statistics/technical_validation/README.md) and [release statistics](../statistics/README.md) document the denominators behind the figures.
+## Basemap
+
+Figure 2 uses [Sentinel-2 cloudless](https://s2maps.eu/) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024).

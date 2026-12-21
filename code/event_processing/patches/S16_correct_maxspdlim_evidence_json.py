@@ -9,8 +9,6 @@ import numpy as np
 import pandas as pd
 
 
-DATA_ROOT = Path(r"Z:\HongqiData\Nanjing")
-DATE = "20240910"
 EVENT_ROOT_NAME = "zEvent_MaxSpdlim"
 
 EXPRESS_ROAD_TYPES = {1, 2, 34}
@@ -140,7 +138,7 @@ def event_number_from_evidence(path: Path) -> int:
 
 
 def regenerate_json(data_root: Path, date: str) -> int:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "s7_record_json"))
     from s7_event_json import generate_category
 
     written = generate_category(data_root, "max_speed", dates=[date], location="")
@@ -149,17 +147,22 @@ def regenerate_json(data_root: Path, date: str) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Correct MaxSpdlim EvidenceChain and JSON from scheme1 MapInfo.")
-    parser.add_argument("--data-root", type=Path, default=DATA_ROOT)
-    parser.add_argument("--date", default=DATE)
+    parser.add_argument("--data-root", type=Path, required=True)
+    parser.add_argument("--date", required=True, metavar="YYYYMMDD")
     parser.add_argument("--skip-json", action="store_true")
     args = parser.parse_args()
 
+    if len(args.date) != 8 or not args.date.isdigit():
+        parser.error("--date must be an eight-digit date (YYYYMMDD)")
     event_root = args.data_root / args.date / EVENT_ROOT_NAME
     total_events = 0
     total_changed_rows = 0
     total_violation_rows = 0
     failures = []
-    for evidence_path in sorted(event_root.glob("*_CSV/MaxSpdlim_event_*_EvidenceChain.csv")):
+    paths = sorted(event_root.glob("*_CSV/MaxSpdlim_event_*_EvidenceChain.csv"))
+    if not paths:
+        parser.error(f"No maximum-speed evidence files found in {event_root}")
+    for evidence_path in paths:
         event_num = event_number_from_evidence(evidence_path)
         map_path = evidence_path.with_name(f"MaxSpdlim_event_{event_num}_MapInfo_correct_scheme1.csv")
         if not map_path.exists():
@@ -174,7 +177,6 @@ def main() -> None:
         total_changed_rows += changed_rows
         total_violation_rows += violation_rows
         print(f"{evidence_path.parent.name} event {event_num}: changed_rows={changed_rows}, violation_rows={violation_rows}")
-
 
     if failures:
         for path, error in failures:

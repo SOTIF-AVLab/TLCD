@@ -25,11 +25,9 @@ We sampled **800 events (10.03%)** from the 7,978 reviewed events in proportion 
 | Initial assessment (retain, consider repair or exclude) | 713 of 800 | 89.13% | 87 |
 | Whether the vehicle complied with the applicable rule | 791 of 800 | 98.88% | 9 |
 
-Of the 87 disagreements about data quality, 79 concerned whether a repair was feasible and eight resulted from reviewer error. All nine disagreements about compliance arose from interpretation errors. The two reviewers jointly checked each of these nine events and agreed on the final label.
+Of the 87 disagreements about data quality, 79 concerned whether a repair was feasible. We therefore conducted a targeted cross-review of all **673 records** flagged as potentially repairable in the first round. We repaired and retained the 303 records that both reviewers agreed could be repaired reliably and excluded the remaining 370.
 
-A second reviewer reassessed all **673 records** initially flagged for repair, including the 79 disputed cases. The reviewers agreed that 303 could be reliably repaired. The other 370 were among the 2,805 exclusions.
-
-The agreement counts come from manual review summaries. Individual paired ratings are unavailable.
+The reviewers jointly checked the nine disagreements about compliance and agreed on the final labels. The agreement figures above come from the review summaries.
 
 ## Repairs to retained records
 
@@ -41,7 +39,7 @@ Reviewers corrected upstream signals in **303 records**. The corrections changed
 | 117 | Corrected | Updated | Unchanged |
 | 123 | Corrected | Updated | Changed |
 
-The 63 signal-only corrections did not affect any evidence-chain variable. The most common error was assigning the wrong speed limit after misidentifying the ego vehicle’s lane. Other errors included applying a 40 km/h limit for an upcoming ramp to the main carriageway, misclassifying lane markings and missing signs advising drivers to slow down in work zones or on ascents and descents.
+The most common error was assigning the wrong speed limit after misidentifying the ego vehicle’s lane. Other errors included applying a 40 km/h limit for an upcoming ramp to the main carriageway, misclassifying lane markings and missing signs advising drivers to slow down in work zones or on ascents and descents.
 
 For an example of how a correction propagates, see the [lane and speed-limit correction script](../../code/event_processing/patches/S15_correct_maxspdlim_mapinfo.py) and the [script that updates the evidence chain and regenerates event summaries](../../code/event_processing/patches/S16_correct_maxspdlim_evidence_json.py). The counts above come from the manual review totals.
 
@@ -49,9 +47,7 @@ For an example of how a correction propagates, see the [lane and speed-limit cor
 
 The [validation script](../../code/validation/stat_technical_validation.py) sums [source rows](source_row_counts.csv) and [released records](../01_city_category.csv) by city. It checks the release inventory against the reported city totals and verifies that retained and excluded counts sum to the number reviewed. Subtracting reviewed from recorded events gives the number removed before processing.
 
-The [category-level repair estimates](repair_estimates_by_category.csv) use historical repair percentages multiplied by released counts and rounded to the nearest event (halves up). These estimates are separate from the observed repair totals. The repository contains no individual review ledger or category-level exclusion counts.
-
-To regenerate the city table, summary and repair estimates, run this command from the repository root.
+To regenerate the city table and summary, run the following command from the repository root.
 
 ```sh
 python3 code/validation/stat_technical_validation.py
@@ -86,8 +82,12 @@ Run this from the repository root to reproduce the totals from the grouped CSV.
 python3 code/validation/audit_video_timing.py --groups statistics/technical_validation/video_metadata_file_audit.csv
 ```
 
-The [validation instructions](../../code/validation/README.md) also show how to repeat the timestamp checks on the event files. The separate [inventory](dataset_integrity_event_audit.csv) used [video mode `skip`](dataset_integrity_summary.json). Its legacy `video_duration_within_one_frame` column contains a default `False` for unchecked files. Use the timing table above for duration results.
+See the [validation instructions](../../code/validation/README.md) to check the original event files.
 
 ### Decoding the public sample videos
 
-The [sample summary](../../samples/validation_summary.json) and [per-video results](../../samples/video_validation.csv) cover the 16 events in `samples-v1.1`. All 112 videos decoded at 30 Hz with the expected dimensions and frame counts. The [release checker](../../code/video_processing/README.md#current-h264-release-checker) verifies these properties using the camera parameter set and the event window in the record JSON.
+The [summary](../../samples/validation_summary.json) and [per-video results](../../samples/video_validation.csv) cover the 112 videos in the [16 sample archives](../../samples/README.md). The [release checker](../../code/video_processing/README.md#current-h264-release-checker) verifies the frame rate, dimensions, frame count and full decoding of each video.
+
+## Overtaking example
+
+[Figure 6](../../manuscript/figures/fig6.png) shows an overtake on the right in Nanjing. In the [time series](temporal_consistency_case_source.csv), `trigger_overtake = 1` identifies 321 consecutive observations from 13.26 to 16.46 s. Throughout this interval, `com_IMR_47_4 = -1` records a violation of the requirement to overtake on the left. The [cross-file checks](temporal_consistency_case_qa.json) compare target speed and longitudinal position in the object and evidence files.

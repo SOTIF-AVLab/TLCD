@@ -15,7 +15,7 @@ DATASET_ROOT = Path(
     os.environ.get("TLCD_DATASET_ROOT", REPOSITORY_ROOT / "Dataset")
 ).expanduser()
 OUTPUT_DIR = Path(
-    os.environ.get("TLCD_OUTPUT_DIR", REPOSITORY_ROOT / "statistics")
+    os.environ.get("TLCD_OUTPUT_DIR", REPOSITORY_ROOT / "local-audit")
 ).expanduser()
 CITY_MAP = {"Changchun_valid": "Changchun", "Nanjing_valid": "Nanjing"}
 CATEGORY_ORDER = [
@@ -326,6 +326,9 @@ def main():
                 }
             )
 
+    if not event_rows or not law_rows:
+        raise SystemExit("No usable event records or provision IDs in the dataset.")
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     write_csv(OUTPUT_DIR / "event_manifest.csv", event_rows, list(event_rows[0]))
     write_csv(OUTPUT_DIR / "article_event_manifest.csv", law_rows, list(law_rows[0]))
     write_csv(OUTPUT_DIR / "01_city_category.csv", city_category, list(city_category[0]))
@@ -394,15 +397,13 @@ def main():
 
     report = f"""# TLCD 1.0 事件统计
 
+共 {len(event_rows):,} 条事件，其中合规 {sum(r["compliant_events"] for r in category_compliance):,} 条、违规 {sum(r["violating_events"] for r in category_compliance):,} 条。按 `Article.ID` 统计，共有 {len(law_rows):,} 个事件与条款的对应关系。
+
 ## 统计口径
 
-- 统计对象：`Dataset` 中每个事件目录的 `record.json`；每个 JSON 计为 1 个事件记录。
-- 类别：由事件所在的 8 个类别目录确定。
-- 城市：由 `Changchun_valid` 和 `Nanjing_valid` 目录确定。
-- 事件合规性：使用 `Result.Compliance_label`；合规记为 L，违规记为 I。
-- 单条法规涉及范围：使用 `Article.ID` 的适用法规 ID；其合规/违规二分类使用该事件的最终 `Result.Compliance_label`。`Evidence.Article_status` 中的过程状态（如 `Compliance→Violation`）保留在明细中，不直接强行二分类。法规表以“事件—法规”对为单位；若一个事件对应多条法规，会在每条法规下各计 1 次。超车事件中仅作为候选、但未写入 `Article.ID` 的法规不会计入。
-- 驾驶方式：`DrivingMode` 中只要包含 `Autonomous` 就记为 A；否则包含 `Manual` 或 `Human` 时记为 M。
-- 组合占比：以每个类别的全部事件记录数为分母，CAL、CAI、CML、CMI、NAL、NAI、NML、NMI 在该类别内合计为 100%。
+- 每个 `*_record.json` 计为一条事件，城市和类别取自目录名。
+- 按条款统计时，一条事件在其关联的每项条款下各计一次。表中的合规与违规均采用事件的最终判定 `Result.Compliance_label`。
+- 组合代码依次为城市（C 长春、N 南京）、驾驶模式（A 自动、M 人工）及合规判定（L 合规、I 违规）。占比以该类别的事件总数为分母。
 
 ## 1a. 分城市、分类别的事件数与合规性
 
@@ -412,11 +413,11 @@ def main():
 
 {markdown_table(["城市", "法规 ID", "总数", "合规", "违规"], city_article_md)}
 
-## 2. 不分城市：分类别的合规与违规事件数
+## 2. 各类别的合规与违规事件数
 
 {markdown_table(["类别", "总数", "合规", "违规"], compliance_md)}
 
-## 3. 不分城市：分类别的自动驾驶与人工驾驶事件数
+## 3. 各类别的自动驾驶与人工驾驶事件数
 
 {markdown_table(["类别", "总数", "自动驾驶", "人工驾驶"], driving_md)}
 
@@ -425,26 +426,12 @@ def main():
 单元格为“数量（占该类别全部事件的比例）”。
 
 {markdown_table(["类别"] + COMBINATION_ORDER, combination_md)}
-
-## 质量核验
-
-- 发现事件目录：{len(event_files)}
-- 成功读取 JSON：{len(event_rows)}
-- 事件—法规对：{len(law_rows)}
-- 无 `record.json` 的事件目录：{len(missing_json)}（不纳入统计）
-- JSON 解析或读取失败：{len(parse_errors)}
-- 未识别驾驶方式：{unknown_driving}
-- 未识别事件合规标签：{unknown_event_status}
-- 缺少法规状态：{empty_article_status}
-- 缺少 `Article.ID`：{len(empty_reported_article_ids)}
-- `Article.ID` 在 `Evidence.Article_status` 中无对应状态：{len(article_ids_missing_status)}
-- `Evidence.Article_status` 中存在未适用的候选法规：{len(extra_article_status_ids)} 个事件（不计入法规统计）
-- 8 组合合计不等于类别总数的类别：{len(combination_total_errors)}
 """
     (OUTPUT_DIR / "dataset_event_statistics.md").write_text(report, encoding="utf-8")
 
     hard_failures = (
-        len(parse_errors)
+        len(missing_json)
+        + len(parse_errors)
         + unknown_driving
         + unknown_event_status
         + empty_article_status

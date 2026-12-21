@@ -19,7 +19,7 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT_DIR = REPOSITORY_ROOT / "statistics" / "technical_validation"
+DEFAULT_OUTPUT_DIR = REPOSITORY_ROOT / "local-audit"
 CITY_DIRS = ("Changchun_valid", "Nanjing_valid")
 CSV_SUFFIXES = ("EgoInfo.csv", "ObjInfo.csv", "MapInfo.csv", "EvidenceChain.csv")
 VIDEO_TOKENS = ("30", "120", "rear", "Side_B", "Side_F", "Side_L", "Side_R")

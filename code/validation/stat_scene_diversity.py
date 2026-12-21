@@ -24,12 +24,14 @@ DATASET_ROOT = Path(
 ).expanduser()
 OUTPUT_DIR = Path(
     os.environ.get(
-        "TLCD_SCENE_OUTPUT_DIR", REPOSITORY_ROOT / "statistics" / "scene_diversity"
+        "TLCD_SCENE_OUTPUT_DIR", REPOSITORY_ROOT / "local-audit" / "scene_diversity"
     )
 ).expanduser()
 EVENT_MANIFEST = Path(
     os.environ.get(
-        "TLCD_EVENT_MANIFEST", REPOSITORY_ROOT / "statistics" / "event_manifest.csv"
+        "TLCD_EVENT_MANIFEST",
+        Path(os.environ.get("TLCD_OUTPUT_DIR", REPOSITORY_ROOT / "local-audit")).expanduser()
+        / "event_manifest.csv",
     )
 ).expanduser()
 CITY_MAP = {"Changchun_valid": "Changchun", "Nanjing_valid": "Nanjing"}
@@ -120,17 +122,8 @@ SPECIAL_LABELS = {
     "adverse_weather": ("Rain, wet road, fog, or low visibility", "雨天/湿滑/雾/低能见度"),
 }
 
-DEPRECATED_SPECIAL_LABELS = {
-    "service_area": "服务区/休息区标志（未实际驶入）",
-    "auxiliary_lane": "辅助/特殊用途车道（忽略该属性）",
-    "snow_ice": "冰雪警示标志（无实际冰雪路况）",
-}
-
-
-# Authoritative manual review of the 14 double-lane-change candidates, in the
-# numbered order supplied to the author. These labels override the structured
-# Overtake_behavior_confirmed field for the three confirmed overtakes while
-# retaining the other 11 events as lane-change-only sequences.
+# Reviewed subtypes for 14 overtaking candidates. Eleven involved lane changes
+# without an overtake, one involved a left pass and two involved right passes.
 MANUAL_OVERTAKE_REVIEW = {
     "Changchun_valid/08_Overtake/D-6.0-PP16-20240912_101237_857-20240912_101338_335_CSV/event_01/Overtake_event_1_record.json": (1, "overtake_lane_change_only"),
     "Changchun_valid/08_Overtake/D-6.0-PP16-20240929_130548_112-20240929_131048_177_CSV/event_01/Overtake_event_1_record.json": (2, "overtake_lane_change_only"),
@@ -149,8 +142,8 @@ MANUAL_OVERTAKE_REVIEW = {
 }
 
 
-# Author-approved review of the 11 events that genuinely contain explicit
-# minimum-speed-sign control. Review indices follow mins4_event_list.csv.
+# Reviewed sign levels for the 11 events with an explicit minimum-speed sign
+# among the 142 records referred for a sign-level review.
 MANUAL_MIN_SIGN_REVIEW = {
     "Changchun_valid/02_MinSpdlim/D-6.0-OTT73-20240827_150827_278-20240827_151327_264_CSV/event_01/MinSpdlim_event_1_record.json": (2, "min_road_sign"),
     "Changchun_valid/02_MinSpdlim/D-6.0-PP16-20240919_164252_218-20240919_164752_264_CSV/event_06/MinSpdlim_event_6_record.json": (29, "min_road_sign"),
@@ -199,10 +192,7 @@ def short_evidence(text: str, limit: int = 220) -> str:
 
 
 def discover_events() -> list[dict[str, str]]:
-    # The manifest stores paths only, not scene classifications. Reusing it
-    # avoids a very slow recursive directory walk on the network volume while
-    # every record.json is still reopened below, so updated JSON content is
-    # always reflected in this analysis.
+    # Reuse the event paths when available and read each JSON for its current labels.
     if EVENT_MANIFEST.exists():
         with EVENT_MANIFEST.open("r", encoding="utf-8-sig", newline="") as handle:
             rows = list(csv.DictReader(handle))
@@ -579,26 +569,6 @@ def special_scene_tags(data: dict[str, Any]) -> set[str]:
     return tags
 
 
-def deprecated_scene_tags(data: dict[str, Any]) -> set[str]:
-    """Return explicitly retired scene attributes for reassignment auditing."""
-    evidence = get_in(data, "Evidence", default={}) or {}
-    roads = set(list_text(evidence.get("Road_types")))
-    lanes = set(list_text(evidence.get("Lane_types")))
-    text = combined_description(data)
-    tags: set[str] = set()
-    if roads & {"service_area_approach", "service_area_jct", "service_area_approach_jct", "rest_area"} or re.search(r"服务区|休息区", text):
-        tags.add("service_area")
-    special_lanes = {
-        "compound_lane", "drivable_parking_lane", "slow_lane", "drivable_shoulder_lane",
-        "shoulder_lane", "regulated_access_lane", "variable_driving_lane", "emergency_strip", "other_lane",
-    }
-    if "auxiliary_lane" in roads or lanes & special_lanes or re.search(r"辅助车道|应急车道|路肩", text):
-        tags.add("auxiliary_lane")
-    if re.search(r"下雪|积雪|冰雪|结冰|路面结冰", text):
-        tags.add("snow_ice")
-    return tags
-
-
 def is_special_road_overtake(data: dict[str, Any]) -> tuple[bool, list[str]]:
     evidence = get_in(data, "Evidence", default={}) or {}
     if evidence.get("Overtake_behavior_confirmed") is not True:
@@ -644,7 +614,6 @@ def main() -> None:
     errors: list[dict[str, str]] = []
     line_combinations: Counter[str] = Counter()
     special_overtake_types: Counter[str] = Counter()
-    deprecated_reassignment_rows: list[dict[str, Any]] = []
     unconfirmed_overtake_rows: list[dict[str, Any]] = []
     manual_overtake_review_rows: list[dict[str, Any]] = []
     min_sign_unspecified_rows: list[dict[str, Any]] = []
@@ -673,11 +642,10 @@ def main() -> None:
                 manual_code,
                 "manual_review",
                 "MIN_MANUAL",
-                f"author-approved MinS4 review #{review_index}; automatic={automatic_result.code}",
+                f"minimum-speed sign review #{review_index}, automatic={automatic_result.code}",
             )
         en, zh = PRIMARY_LABELS[result.code]
         tags = sorted(special_scene_tags(data))
-        deprecated_tags = sorted(deprecated_scene_tags(data))
         if event["category"] == "RoadMarking":
             line_combinations[" + ".join(sorted(set(road_marking_line_types(data)))) or "missing"] += 1
         if event["category"] == "Overtake":
@@ -686,22 +654,6 @@ def main() -> None:
                 special_overtake_types[" + ".join(special_types)] += 1
         else:
             is_special, special_types = False, []
-        for deprecated_tag in deprecated_tags:
-            deprecated_reassignment_rows.append(
-                {
-                    "event_id": event["event_id"],
-                    "city": event["city"],
-                    "category": event["category"],
-                    "deprecated_scene_code": deprecated_tag,
-                    "deprecated_scene_zh": DEPRECATED_SPECIAL_LABELS[deprecated_tag],
-                    "replacement_scene_codes": ";".join(tags),
-                    "replacement_scene_zh": ";".join(SPECIAL_LABELS[tag][1] for tag in tags),
-                    "road_types_raw": scalar_text(get_in(data, "Evidence", "Road_types")),
-                    "lane_types_raw": scalar_text(get_in(data, "Evidence", "Lane_types")),
-                    "classification_evidence": short_evidence(combined_description(data)),
-                    "json_path": event["path"],
-                }
-            )
         if event["category"] == "Overtake" and manual_review:
             evidence = get_in(data, "Evidence", default={}) or {}
             review_index, manual_code = manual_review
@@ -805,7 +757,6 @@ def main() -> None:
                 "lane_types_raw": scalar_text(get_in(data, "Evidence", "Lane_types")),
                 "special_case_raw": scalar_text(get_in(data, "Evidence", "Special_case")),
                 "congestion_raw": scalar_text(get_in(data, "Evidence", "Congestion")),
-                "deprecated_scene_codes": ";".join(deprecated_tags),
                 "special_scene_codes": ";".join(tags),
                 "special_scene_zh": ";".join(SPECIAL_LABELS[tag][1] for tag in tags),
                 "special_road_overtake": int(is_special),
@@ -815,7 +766,7 @@ def main() -> None:
         )
 
     manual_overtake_review_rows.sort(key=lambda row: int(row["review_index"]))
-    unconfirmed_overtake_rows.sort(key=lambda row: int(row["review_index"]))
+    unconfirmed_overtake_rows.sort(key=lambda row: int(row["review_index"] or 0))
     min_sign_unspecified_rows.sort(
         key=lambda row: (str(row["city"]), str(row["segment"]), str(row["event_dir"]))
     )
@@ -938,26 +889,6 @@ def main() -> None:
         ["event_id", "error"],
     )
     write_csv(
-        OUTPUT_DIR / "deprecated_special_scene_reassignment.csv",
-        deprecated_reassignment_rows,
-        [
-            "event_id", "city", "category", "deprecated_scene_code", "deprecated_scene_zh",
-            "replacement_scene_codes", "replacement_scene_zh", "road_types_raw", "lane_types_raw",
-            "classification_evidence", "json_path",
-        ],
-    )
-    write_csv(
-        OUTPUT_DIR / "unconfirmed_overtake_event_list.csv",
-        unconfirmed_overtake_rows,
-        [
-            "review_index", "event_id", "city", "segment", "event_dir", "driving_mode", "compliance_label",
-            "article_ids", "overtake_direction", "first_lane_change_direction",
-            "second_lane_change_direction", "overtake_behavior_confirmed", "target_vehicle_observed",
-            "target_vehicle_passed_between_lane_changes", "cross_line_time_gap_s", "road_types",
-            "lane_types", "scenario_description_vlm", "json_path",
-        ],
-    )
-    write_csv(
         OUTPUT_DIR / "lane_change_only_no_overtake_event_list.csv",
         unconfirmed_overtake_rows,
         [
@@ -994,13 +925,6 @@ def main() -> None:
             ],
         )
 
-    deprecated_combo_counts = Counter(
-        (
-            row["deprecated_scene_code"],
-            row["replacement_scene_zh"] or "无其他特殊场景标签",
-        )
-        for row in deprecated_reassignment_rows
-    )
     min_special_case_counts = Counter(
         row["special_case_raw"] or "missing"
         for row in classified_rows
@@ -1012,7 +936,7 @@ def main() -> None:
         f"- 扫描事件目录：{len(events)}",
         f"- 成功读取并分类的 JSON：{len(classified_rows)}",
         f"- 读取失败：{len(errors)}",
-        "- 主场景类别在每一事件类别内互斥；特殊场景标签为多标签，占比不要求合计为 100% 。",
+        "- 每条事件在所属类别下对应一个主子类型，可同时带有多个情景标签。",
         "",
     ]
     for category in CATEGORY_ORDER:
@@ -1050,31 +974,13 @@ def main() -> None:
                 [(SPECIAL_LABELS[tag][1], special_totals[tag]) for tag in SPECIAL_LABELS],
             ),
             "",
-            "## 已删除属性的重新归类审计",
-            "",
-            md_table(
-                ["已删除属性", "剩余特殊场景标签", "事件数"],
-                [
-                    (DEPRECATED_SPECIAL_LABELS[tag], replacement, count)
-                    for (tag, replacement), count in sorted(deprecated_combo_counts.items())
-                ],
-            ),
-            "",
             "## 最低限速 Special_case 原始取值复核",
             "",
             md_table(["Special_case", "事件数"], sorted(min_special_case_counts.items())),
             "",
-            "## 原 MinS4 事件人工复核",
+            "## 主子类型的判定依据",
             "",
-            "- 原 MinS4 的 142 条事件已重新归类：131 条归入无最低限速标志常规场景；复核序号 87 和 124 归入车道级标志；其余 9 条归入路段级标志。",
-            "- 完整复核轨迹保存于 `mins4_event_list.csv` 和 `mins4_event_list.md`。",
-            "",
-            "## 超车候选事件人工复核",
-            "",
-            "- 对14条双换道候选事件进行人工复核：第9条归为左侧超车，第13、14条归为右侧超车，其余11条归为‘仅左右换道未超车’。",
-            f"- 仅左右换道未超车事件共 {len(unconfirmed_overtake_rows)} 条，详见 `unconfirmed_overtake_event_list.csv`；完整人工复核轨迹见 `manual_overtake_review.csv`。",
-            "",
-            "## 分类可判定性 QA",
+            "人工复核列统计本次运行中直接采用脚本内置复核结果的记录。",
             "",
             md_table(
                 ["事件类别", "总数", "结构化明确", "文本明确", "结构化推断", "文本推断", "人工复核", "无法判定"],
@@ -1090,14 +996,11 @@ def main() -> None:
             "## 分类规则说明",
             "",
             "- 最高限速事件中，`Article.ID` 包含 `IMR_78.1` 时优先归入‘无最高限速信息控制’。",
-            "- 最高限速标志层级无法区分的事件已按作者决定并入路侧道路/路段级标志。",
-            "- 最低限速事件中，无激活标志的记录归入无标志常规场景；11 条明确标志事件按作者复核结果分为 2 条车道级和 9 条路段级标志。",
-            "- 最低限速特殊场景优先使用 `Evidence.Special_case` 的结构化枚举：1 拥堵、2 施工、3 上坡、4 下坡、5 弯道。",
-            "- 跟车和横向距离的过程类型依据 `Scenario_description_VLM` 中明确的时序语句；需要宽松语义判断的记为 `text_inference`。",
-            "- 超车类别对14条双换道候选事件采用作者人工复核标签，并以 `manual_review` 标记覆盖结构化自动判定。",
-            "- 超车左/右方向仅统计 `Overtake_behavior_confirmed=True` 的事件；特殊道路是与左/右方向正交的多标签统计。",
-            "- 服务区/休息区标志、冰雪警示标志以及辅助/特殊用途车道属性已从特殊场景中删除；雨天/湿滑与雾/低能见度合并为一类。",
-            "- `single_carriageway` 是道路结构类型，不等同于‘单车道’；两者在结果中分开统计。",
+            "- 层级无法区分的最高限速标志归入路段级标志。",
+            "- 最低限速特殊场景根据 `Evidence.Special_case` 确定，1 至 5 分别对应拥堵、施工、上坡、下坡和弯道。",
+            "- 跟车和横向距离的过程类型结合 `Scenario_description_VLM` 中的时序描述判定。",
+            "- 超车候选事件按实际行为分为左侧超车、右侧超车及仅换道未超车（OT3）。",
+            "- `single_carriageway` 表示单幅道路，`single_lane` 表示单车道。",
         ]
     )
     (OUTPUT_DIR / "scene_diversity_statistics.md").write_text("\n".join(report), encoding="utf-8")

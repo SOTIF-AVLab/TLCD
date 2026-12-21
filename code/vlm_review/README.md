@@ -1,20 +1,24 @@
 # VLM-assisted scene review
 
-These programs generate the auxiliary `Scenario_description_VLM` and `Driving_suggestion_VLM` fields and write potential evidence/video inconsistencies to sidecar review results. Model output does not determine `Result.Compliance_label`; final labels remain manually reviewed.
+The review scripts generate `Scenario_description_VLM` and `Driving_suggestion_VLM` and flag possible discrepancies between camera views and structured evidence. Reviewers determine the final compliance label.
 
-`review_scenarios.py` contains the shared API, frame extraction, evidence sampling, and maximum-speed workflow. The other `review_*` files add category-specific logic for minimum speed, following distance, lane change, continuous lane change, and road marking. Matching `*_prompts.py` files contain the prompts used by those workflows. `lateraldis_vlm_batch.py` contains the lateral-distance description and consistency pass found in the project source tree.
+[review_scenarios.py](review_scenarios.py) handles maximum speed and provides shared frame extraction, evidence sampling and API functions. The other `review_*` scripts cover minimum speed, following distance, lane change, continuous lane change and road marking. The matching `*_prompts.py` files contain the prompts. [lateraldis_vlm_batch.py](lateraldis_vlm_batch.py) uses structured measurements for lateral-distance descriptions and consistency checks.
 
-This directory reflects the category-specific source that was present in the authors' working tree. The maximum-speed, minimum-speed, following-distance, lane-change, continuous-lane-change, and road-marking entry points call the Qwen-compatible API. The lateral-distance program is a separate data-derived description and consistency pass. No standalone Qwen entry point for the overtaking category was present, so none is claimed or reconstructed here; overtaking records can be rebuilt from their evidence chains with `../event_processing/patches/S34_rebuild_valid_overtake_records.py`.
+## Previewing one maximum-speed event
 
-No API credential is stored in this repository. Set it at runtime:
+The scripts use the working layout with camera files under `event_XX/video/mp4/`. The [released samples](../../samples/README.md) store the videos directly in `event_XX/video/`. To try the preview on a sample, use a separate working copy and place its MP4s in the `mp4/` subdirectory.
+
+Install FFmpeg and FFprobe on `PATH`. Run this command from this directory with the maximum-speed category as the input root.
 
 ```bash
-export QWEN_API_KEY='your-key'
 python review_scenarios.py \
-  --dataset-root /path/to/Dataset/Nanjing_valid/01_MaxSpdlim \
-  --dry-run
+  --dataset-root /path/to/working-copy/Nanjing_valid/01_MaxSpdlim \
+  --output-dir /path/to/review-output \
+  --event-limit 1 --overwrite --dry-run
 ```
 
-Remove `--dry-run` only after inspecting the planned events and extracted frames. The default endpoint and model identifiers reproduce the authors' environment and can be overridden with `--base-url` and `--model`.
+`--overwrite` selects records even when they already contain auxiliary text. In a dry run the script extracts frames and checks the inputs locally without calling an API or editing the record.
 
-Generated frames, API responses, backups, and run logs are deliberately excluded from version control.
+## Running a review
+
+For a live review, set `QWEN_API_KEY` or pass `--api-key-source`. Check the endpoint and model with `--base-url` and `--model` before removing `--dry-run`. A live request sends extracted frames and event information to the configured service. The script backs up the record, writes the review output and updates the auxiliary text in the working copy. Omit `--overwrite` to preserve existing descriptions and suggestions.

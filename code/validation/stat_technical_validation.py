@@ -13,7 +13,6 @@ import json
 import os
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import NamedTuple
 
@@ -91,36 +90,6 @@ SELECTED_EVENT_SOURCES = {
         "Overtake": ["zEvent_Overtake"],
     },
 }
-
-# Historical rates supplied by the authors. Use only for the supplementary
-# category estimates, never as input to the reported city summary.
-REPAIR_RATES_PERCENT = {
-    "Nanjing": {
-        "MaxSpdlim": Decimal("5.23"),
-        "MinSpdlim": Decimal("11.48"),
-        "FollowDis": Decimal("9.73"),
-        "LateralDis": Decimal("2.11"),
-        "LaneChange": Decimal("4.26"),
-        "ContinueLaneChange": Decimal("1.32"),
-        "RoadMarking": Decimal("8.65"),
-        "Overtake": Decimal("6.00"),
-    },
-    "Changchun": {
-        "MaxSpdlim": Decimal("9.45"),
-        "MinSpdlim": Decimal("14.13"),
-        "FollowDis": Decimal("9.12"),
-        "LateralDis": Decimal("1.31"),
-        "LaneChange": Decimal("2.26"),
-        "ContinueLaneChange": Decimal("3.32"),
-        "RoadMarking": Decimal("7.48"),
-        "Overtake": Decimal("9.00"),
-    },
-}
-
-
-def round_half_up(value: Decimal) -> int:
-    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-
 
 def read_event_nums(path: Path) -> tuple[list[str], str]:
     """Return non-empty event_num values and an optional read error."""
@@ -297,22 +266,6 @@ def summarize_curation(initial_counts: dict[str, int], released_counts: dict[tup
     return rows, result
 
 
-def estimate_repairs(released_counts: dict[tuple[str, str], int]) -> list[dict]:
-    estimates = []
-    for city in MANUSCRIPT_COUNTS:
-        for category in CATEGORY_ORDER:
-            released = released_counts[city, category]
-            rate = REPAIR_RATES_PERCENT[city][category]
-            estimates.append({
-                "city": city,
-                "category": category,
-                "released_events": released,
-                "historical_repair_rate_percent": f"{rate:.2f}",
-                "estimated_repaired_events": round_half_up(Decimal(released) * rate / 100),
-            })
-    return estimates
-
-
 def audit_source_rows(others_root: Path):
     counts = Counter()
     files = Counter()
@@ -371,13 +324,11 @@ def main() -> None:
         with DEFAULT_SOURCE_COUNTS.open("r", encoding="utf-8-sig", newline="") as handle:
             source_rows = list(csv.DictReader(handle))
     rows, result = summarize_curation(initial_counts_by_city(source_rows), released_counts)
-    estimates = estimate_repairs(released_counts)
 
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
     write_csv(out / "candidate_release_repair_counts.csv", rows)
     write_json(out / "candidate_count_qa.json", result)
-    write_csv(out / "repair_estimates_by_category.csv", estimates)
     print(json.dumps(result, indent=2))
     if args.others_root is not None:
         write_csv(out / "source_row_counts.csv", source_rows)
