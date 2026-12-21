@@ -18,8 +18,10 @@ TAGS = ("120", "30", "Side_B", "Side_F", "Side_L", "Side_R", "rear")
 
 def audit_video(path, duration_ms, image_size):
     result = {"file": path.name, "errors": []}
-    expected = (30 * duration_ms + 500) // 1000
-    result["expected_frames"] = expected
+    # At an exact half-frame tie either nearest integer meets the stated bound.
+    minimum = (30 * duration_ms + 499) // 1000
+    maximum = (30 * duration_ms + 500) // 1000
+    result.update(minimum_frames=minimum, maximum_frames=maximum)
     try:
         with av.open(str(path)) as container:
             if len(container.streams.video) != 1:
@@ -29,27 +31,29 @@ def audit_video(path, duration_ms, image_size):
             codec = stream.codec_context.name
             rate = float(stream.average_rate) if stream.average_rate is not None else None
             dimensions = [stream.codec_context.width, stream.codec_context.height]
-            duration = float(stream.duration * stream.time_base) if stream.duration is not None else None
+            stream_duration = float(stream.duration * stream.time_base) if stream.duration is not None else None
             count = 0
             corrupt = 0
             for frame in container.decode(stream):
                 count += 1
                 corrupt += bool(frame.is_corrupt)
+            duration = count / rate if rate else None
             result.update(codec=codec, fps=rate, image_size=dimensions,
-                          duration_s=duration, decoded_frames=count, corrupt_frames=corrupt)
+                          duration_s=duration, stream_duration_s=stream_duration,
+                          decoded_frames=count, corrupt_frames=corrupt)
             if codec != "h264":
                 result["errors"].append("codec is not H.264")
             if rate != 30:
                 result["errors"].append("frame rate is not 30 Hz")
             if dimensions != image_size:
                 result["errors"].append("dimensions do not match camera parameters")
-            if count != expected:
-                result["errors"].append("decoded frame count does not match round(30T)")
+            if not minimum <= count <= maximum:
+                result["errors"].append("decoded frame count differs from 30T by more than half a frame")
             if corrupt:
                 result["errors"].append("decoder marked corrupt frames")
-            if duration is None:
+            if stream_duration is None:
                 result["errors"].append("missing video-stream duration")
-            else:
+            if duration is not None:
                 error = abs(duration - duration_ms / 1000)
                 result["duration_error_s"] = error
                 if error > 1 / 60 + 1e-6:

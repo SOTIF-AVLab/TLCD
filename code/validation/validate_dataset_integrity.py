@@ -8,6 +8,7 @@ import csv
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 from collections import Counter
@@ -66,6 +67,18 @@ def read_event_time(path: Path) -> tuple[list[Decimal], str]:
     return values, ""
 
 
+def record_duration_ms(event_dir: Path) -> int:
+    """The video event window comes from the two epoch times in the record."""
+    records = find_suffix(event_dir, "record.json")
+    if len(records) != 1:
+        raise ValueError("expected exactly one record JSON")
+    record = json.loads(records[0].read_text(encoding="utf-8-sig"))
+    bounds = re.findall(r"(?<!\d)\d{13}(?!\d)", str(record.get("Timestamp", "")))
+    if len(bounds) != 2 or int(bounds[1]) <= int(bounds[0]):
+        raise ValueError("invalid record.json Timestamp interval")
+    return int(bounds[1]) - int(bounds[0])
+
+
 def parse_rate(value: str) -> float:
     try:
         return float(Fraction(value))
@@ -83,7 +96,11 @@ def probe_video(path: Path, full_decode: bool) -> tuple[dict, str]:
                     return {}, "no video stream"
                 stream = container.streams.video[0]
                 frame_rate = float(stream.average_rate or stream.base_rate or 0)
-                if stream.duration is not None and stream.time_base is not None:
+                # Use frame count / frame rate on the released fixed-rate videos.
+                # A shortened last packet can change the header duration at a tie.
+                if stream.frames and frame_rate > 0:
+                    duration = stream.frames / frame_rate
+                elif stream.duration is not None and stream.time_base is not None:
                     duration = float(stream.duration * stream.time_base)
                 elif container.duration is not None:
                     duration = float(container.duration / av.time_base)
@@ -137,8 +154,12 @@ def probe_video(path: Path, full_decode: bool) -> tuple[dict, str]:
     try:
         metadata = json.loads(probe.stdout)
         stream = metadata["streams"][0]
-        duration = float(stream.get("duration") or metadata["format"]["duration"])
         frame_rate = parse_rate(stream.get("avg_frame_rate", "0/0"))
+        frames = stream.get("nb_frames")
+        if frames and frames != "N/A" and frame_rate > 0:
+            duration = int(frames) / frame_rate
+        else:
+            duration = float(stream.get("duration") or metadata["format"]["duration"])
     except Exception as exc:
         return {}, f"invalid ffprobe output: {type(exc).__name__}: {exc}"
     if duration <= 0 or frame_rate <= 0:
@@ -185,14 +206,15 @@ def validate_event(event_dir: Path, dataset_root: Path, video_mode: str) -> dict
         "identical_event_time": False,
         "event_time_100hz": False,
         "csv_rows": "",
-        "structured_duration_s": "",
+        "structured_duration_s": "",  # CSV span, kept for inventory comparisons
+        "record_duration_s": "",
         "seven_videos_present": False,
         "videos_probed": 0,
         "videos_fully_decoded": 0,
         "video_decode_error_packets": 0,
         "max_video_duration_difference_s": "",
         "max_video_duration_difference_frames": "",
-        "video_duration_within_one_frame": False,
+        "video_duration_within_half_frame": None,
         "issues": [],
     }
 
@@ -200,6 +222,12 @@ def validate_event(event_dir: Path, dataset_root: Path, video_mode: str) -> dict
     row["has_record_json"] = len(record_files) == 1
     if not row["has_record_json"]:
         row["issues"].append(f"record_json_count={len(record_files)}")
+        return row
+
+    try:
+        row["record_duration_s"] = record_duration_ms(event_dir) / 1000
+    except (OSError, ValueError, AttributeError) as exc:
+        row["issues"].append(f"record.json: {exc}")
         return row
 
     csv_files = {}
@@ -238,7 +266,10 @@ def validate_event(event_dir: Path, dataset_root: Path, video_mode: str) -> dict
     video_dir = event_dir / "video"
     videos = sorted(video_dir.glob("*.mp4")) if video_dir.is_dir() else []
     names = [path.name for path in videos]
-    expected_tokens_present = all(sum(token in name for name in names) == 1 for token in VIDEO_TOKENS)
+    expected_tokens_present = all(
+        sum(name.startswith(f"video_{token}_event_") for name in names) == 1
+        for token in VIDEO_TOKENS
+    )
     row["seven_videos_present"] = len(videos) == 7 and expected_tokens_present
     if not row["seven_videos_present"]:
         row["issues"].append(f"video_count_or_names_invalid={len(videos)}")
@@ -264,20 +295,22 @@ def validate_event(event_dir: Path, dataset_root: Path, video_mode: str) -> dict
         decode_error_packets = int(metadata.get("decode_error_packets", 0))
         row["video_decode_error_packets"] += decode_error_packets
         row["videos_fully_decoded"] += int(full_decode and decode_error_packets == 0)
-        difference = abs(metadata["duration_s"] - structured_duration)
+        if abs(metadata["frame_rate_fps"] - 30) > 1e-6:
+            row["issues"].append(f"{path.name}: expected 30 Hz")
+        difference = abs(metadata["duration_s"] - row["record_duration_s"])
         duration_differences.append(difference)
-        duration_differences_frames.append(difference * metadata["frame_rate_fps"])
+        duration_differences_frames.append(difference * 30)
     if duration_differences:
         row["max_video_duration_difference_s"] = max(duration_differences)
         row["max_video_duration_difference_frames"] = max(duration_differences_frames)
-    row["video_duration_within_one_frame"] = (
+    row["video_duration_within_half_frame"] = (
         row["videos_probed"] == 7
-        and max(duration_differences_frames, default=float("inf")) <= 1.0 + 1e-6
+        and max(duration_differences_frames, default=float("inf")) <= 0.5 + 1e-6
     )
     if row["videos_probed"] != 7:
         row["issues"].append(f"successfully_probed_videos={row['videos_probed']}")
-    if row["videos_probed"] == 7 and not row["video_duration_within_one_frame"]:
-        row["issues"].append("video_duration_difference_exceeds_one_frame")
+    if row["videos_probed"] == 7 and not row["video_duration_within_half_frame"]:
+        row["issues"].append("video_duration_difference_exceeds_half_frame")
     return row
 
 
@@ -321,6 +354,8 @@ def main() -> None:
         raise SystemExit("PyAV or ffmpeg is required for --video-mode decode.")
 
     event_dirs = discover_event_dirs(args.dataset_root)
+    if not event_dirs:
+        raise SystemExit("No event directories found under the dataset root.")
     rows = []
     with ThreadPoolExecutor(max_workers=args.workers) as executor:
         futures = {
@@ -342,12 +377,14 @@ def main() -> None:
             "identical_event_time",
             "event_time_100hz",
             "seven_videos_present",
-            "video_duration_within_one_frame",
+            "video_duration_within_half_frame",
         ):
             summary[key] += int(bool(row[key]))
         summary["videos_probed"] += int(row["videos_probed"])
         summary["videos_fully_decoded"] += int(row["videos_fully_decoded"])
         summary["video_decode_error_packets"] += int(row["video_decode_error_packets"])
+    if args.video_mode == "skip":
+        summary["video_duration_within_half_frame"] = None
     valid_rows = [row for row in rows if row["has_record_json"]]
     max_seconds = max(
         (float(row["max_video_duration_difference_s"]) for row in valid_rows if row["max_video_duration_difference_s"] != ""),
@@ -364,7 +401,7 @@ def main() -> None:
         "max_video_duration_difference_s": max_seconds,
         "max_video_duration_difference_frames": max_frames,
         "video_mode": args.video_mode,
-        "video_backend": "PyAV" if pyav_available else "FFmpeg",
+        "video_backend": None if args.video_mode == "skip" else ("PyAV" if pyav_available else "FFmpeg"),
     }
 
     args.output_dir.mkdir(parents=True, exist_ok=True)

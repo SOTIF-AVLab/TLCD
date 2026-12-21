@@ -32,7 +32,7 @@ The historical input must contain four CSVs, one record JSON, `clip/`, `video_or
 
 ## Current H.264 release checker
 
-`audit_final_videos.py` is a standalone checker derived from the current sample-release validation. It works directly with the reduced released layout and does not need the historical backups. It verifies seven expected views, H.264, 30 Hz, dimensions against the referenced camera parameter set, complete decoding, decoded-frame count `floor(30T + 0.5)`, and a duration difference of no more than half a 30-Hz frame. It never changes input data and refuses to overwrite an existing report.
+`audit_final_videos.py` is a standalone checker derived from the current sample-release validation. It works directly with the reduced released layout and does not need the historical backups. It verifies seven expected views, H.264, 30 Hz, dimensions against the referenced camera parameter set, and complete decoding. For the interval `T` in seconds from the record JSON's `Timestamp` field, the decoded frame count must be within half a frame of `30T`. Either nearest integer is valid in an exact tie. The checker reports the duration computed from the decoded count and frame rate alongside the stream header duration. See the [full dataset timing audit](../../statistics/technical_validation/README.md#video-validation) for the comparison with CSV sample times. It never changes input data and refuses to overwrite an existing report.
 
 Use a separate environment for the current checker:
 

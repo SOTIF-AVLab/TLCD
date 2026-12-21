@@ -11,7 +11,7 @@ The composition tables use the driving mode and final compliance label in each o
 - `qa_summary.json`: machine-readable inventory and completeness checks.
 - `01_city_article.csv`–`04_category_combination.csv`: compact tables used to generate the dataset-composition figure.
 - `scene_diversity/`: compact subtype and contextual-label tables used to reproduce the scene-diversity figure.
-- [`technical_validation/`](technical_validation/): technical-validation reports and an explanation of the video checks covering the 16 public sample events.
+- [`technical_validation/`](technical_validation/): technical-validation reports, including [timing checks for all 36,211 videos](technical_validation/README.md#video-validation) and separate decoding checks for the 16 public sample events.
 
 Statistics count each valid `record.json` as one event record. When an event applies to multiple legal provisions, provision-level tables count one event–provision pair per applicable provision, giving 5,470 pairs.
 

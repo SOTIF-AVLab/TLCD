@@ -130,7 +130,7 @@ We recorded **11,978 candidate events**. Because staff time for manual review wa
 
 **Future releases.** We plan to process and review the 4,000 events removed at the outset and add those that meet the dataset's quality criteria in future releases.
 
-All 5,173 retained records have a driving mode, compliance label and applicable provision information. All 112 videos in the 16 sample archives passed full decoding. The [sample video checks](samples/validation_summary.json) cover those archives only.
+All 5,173 retained records have a driving mode, compliance label and applicable provision information. The [timing audit](statistics/technical_validation/README.md#video-validation) covered all 36,211 videos. After aligning each time axis to its first sample, 99.981% of video frames fell within the CSV time range. All 112 videos in the 16 sample archives passed a separate [full decoding check](samples/validation_summary.json).
 
 ## Code and documentation
 

@@ -69,8 +69,25 @@ python3 code/validation/stat_technical_validation.py --others-root /path/to/othe
 
 ## Video validation
 
-The [validation summary](../../samples/validation_summary.json) and [per-video results](../../samples/video_validation.csv) cover the 16 events and 112 videos in `samples-v1.1`.
+### Timing across all 5,173 events
 
-All 112 H.264/AVC videos decoded at 30 Hz. Each video matched its camera dimensions and the expected frame count `floor(30T + 0.5)`, where `T` is the event duration in seconds. The largest absolute duration difference was 0.0166667 s. The [video checker](../../code/video_processing/audit_final_videos.py) tests decoding, dimensions and timing. Redaction, label accuracy and sensor synchronisation require separate checks.
+The [timing table](video_metadata_file_audit.csv) covers 36,211 H.264/AVC videos. For each event we verified that all seven views had the same 30 Hz playback timeline and that all four CSV files shared the same 100 Hz `event_time` values.
 
-To run these checks on a dataset directory, see the checker's [usage and environment](../../code/video_processing/README.md#current-h264-release-checker).
+- **Duration.** For each video we compared frame count divided by 30 with the interval between the two millisecond timestamps in `*_record.json`. The median absolute difference was 0 ms and the maximum was 16.67 ms, half a frame.
+- **Frame matching.** We set the first video presentation timestamp and the first CSV sampling time to zero separately. Of 9,133,117 frames, 9,131,381 (99.981%) fell within the CSV time range. For these frames the nearest CSV sample was at most 3.33 ms away.
+
+The CSV groups events by JSON duration in milliseconds, row count per CSV and frame count per video. Each row gives totals across all seven views. The `exact` column counts frames at a CSV sampling time and is included in `covered`. The `outside` column counts frames beyond the CSV time range.
+
+For a CSV with `N` rows, the last sample occurs at `(N − 1) / 100` seconds after zeroing. A frame with zero-based index `k` falls within the time range if `10k ≤ 3(N − 1)`. Every third frame in that range coincides with a sample. The others differ by 1/300 s.
+
+Run this from the repository root to reproduce the totals from the grouped CSV.
+
+```bash
+python3 code/validation/audit_video_timing.py --groups statistics/technical_validation/video_metadata_file_audit.csv
+```
+
+The [validation instructions](../../code/validation/README.md) also show how to repeat the timestamp checks on the event files. The separate [inventory](dataset_integrity_event_audit.csv) used [video mode `skip`](dataset_integrity_summary.json). Its legacy `video_duration_within_one_frame` column contains a default `False` for unchecked files. Use the timing table above for duration results.
+
+### Decoding the public sample videos
+
+The [sample summary](../../samples/validation_summary.json) and [per-video results](../../samples/video_validation.csv) cover the 16 events in `samples-v1.1`. All 112 videos decoded at 30 Hz with the expected dimensions and frame counts. The [release checker](../../code/video_processing/README.md#current-h264-release-checker) verifies these properties using the camera parameter set and the event window in the record JSON.

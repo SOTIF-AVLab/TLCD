@@ -54,7 +54,7 @@ class FinalVideoAuditTests(unittest.TestCase):
         self.assertFalse(audit.audit_video(self.video, 1000, [64, 32])["passed"])
 
     def test_wrong_frame_count(self):
-        self.assertIn("decoded frame count does not match round(30T)", audit.audit_video(self.video, 2000, [32, 32])["errors"])
+        self.assertIn("decoded frame count differs from 30T by more than half a frame", audit.audit_video(self.video, 2000, [32, 32])["errors"])
 
     def test_corrupt_file(self):
         self.video.write_bytes(b"not a video")
@@ -63,8 +63,10 @@ class FinalVideoAuditTests(unittest.TestCase):
     def test_half_frame_rounding(self):
         make_video(self.video, count=5)
         result = audit.audit_video(self.video, 150, [32, 32])
-        self.assertEqual(result["expected_frames"], 5)
+        self.assertEqual((result["minimum_frames"], result["maximum_frames"]), (4, 5))
         self.assertTrue(result["passed"], result)
+        make_video(self.video, count=4)
+        self.assertTrue(audit.audit_video(self.video, 150, [32, 32])["passed"])
 
     def fixture_event(self):
         event = self.root / "Test_valid/01_Test/segment/event_01"
